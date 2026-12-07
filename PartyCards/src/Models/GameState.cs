@@ -4,6 +4,8 @@ public sealed class GameState(IReadOnlyList<Player> players, IReadOnlyDictionary
 {
     public IReadOnlyList<Player> Players { get; } = players;
     public IReadOnlyDictionary<CardType, Deck> Decks { get; } = decks;
+    public List<Card> ActiveCards { get; } = [];
+    public List<CardSubmission> Submissions { get; } = [];
 
     public int RoundNumber { get; set; }
     public int JudgeIndex { get; set; }

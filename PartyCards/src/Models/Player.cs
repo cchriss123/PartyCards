@@ -1,10 +1,13 @@
+using PartyCards.Controllers;
+
 namespace PartyCards.Models;
 
-public sealed class Player(int id, string name)
+public sealed class Player(int id, string name, IPlayerController controller)
 {
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
-
+    public IPlayerController Controller { get; } = controller;
+    
 
     public int Id { get; } = id;
     public string Name { get; } = name;
