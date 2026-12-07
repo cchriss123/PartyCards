@@ -2,8 +2,14 @@ using PartyCards.Controllers;
 
 namespace PartyCards.Models;
 
-public sealed class Player(int id, string name, IPlayerController controller)
+public sealed class Player(int id, string name, IPlayerController controller) 
 {
+    
+
+    public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();
+
+
+    
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
     public IPlayerController Controller { get; } = controller;
@@ -13,7 +19,6 @@ public sealed class Player(int id, string name, IPlayerController controller)
     public string Name { get; } = name;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
-    public IReadOnlyList<Card> WonCards => _awardedCards.AsReadOnly();
 
     public void AddCardToHand(Card card)
     {
