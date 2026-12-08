@@ -25,7 +25,7 @@ public sealed class SubmitCardsPhase(
     private static async Task<CardSubmission> SelectCardAsync(
         Player player, GameState state)
     {
-        var index = await player.Controller.ChooseCardAsync(
+        var index = await player.Controller.ChooseCardIndexAsync(
             player.Hand, state.ActiveCards);
 
         return new CardSubmission(player, player.Hand[index]);

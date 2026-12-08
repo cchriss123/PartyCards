@@ -13,8 +13,7 @@ public static class StandardWinCondition
             6 => 6,
             7 => 5,
             >= 8 => 4,
-            _ => throw new InvalidOperationException(
-                "At least four players are required.")
+            _ => throw new InvalidOperationException("At least four players are required.")
         };
 
         return state.Players.Any(player => player.AwardedCards.Count >= requiredScore);

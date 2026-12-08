@@ -10,7 +10,7 @@ public static class JudgeWinnerSelection
             .Select(submission => submission.Card)
             .ToArray();
 
-        var index = await state.Judge.Controller.ChooseWinnerAsync(
+        var index = await state.Judge.Controller.ChooseWinnerIndexAsync(
             cards, state.ActiveCards);
 
         return state.Submissions[index];
