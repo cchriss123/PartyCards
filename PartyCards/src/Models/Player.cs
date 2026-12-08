@@ -1,16 +1,21 @@
-using PartyCards.Controllers;
-
 namespace PartyCards.Models;
 
-public sealed class Player(int id, string name, IPlayerController controller) 
+public sealed class Player(
+    int id,
+    string name,
+    Func<SelectionRequest, Task<int>> selectIndex,
+    Func<string, Task<string>> enterText
+    )
 {
-
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
-    public IPlayerController Controller { get; } = controller;
-    
+
     public int Id { get; } = id;
     public string Name { get; } = name;
+
+    public Func<SelectionRequest, Task<int>> SelectIndexAsync { get; } = selectIndex;
+
+    public Func<string, Task<string>> EnterTextAsync { get; } = enterText;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
     public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();
