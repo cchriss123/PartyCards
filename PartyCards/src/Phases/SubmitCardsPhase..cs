@@ -28,7 +28,8 @@ public sealed class SubmitCardsPhase(
         var request = new SelectionRequest(
             "Choose a card to play",
             player.Hand,
-            state.ActiveCards);
+            state.ActiveCards
+            );
 
         var index = await player.SelectIndexAsync(request);
 
