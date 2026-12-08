@@ -1,5 +1,7 @@
 
-namespace PartyCards.Models;
+using PartyCards.Models;
+
+namespace PartyCards.Loading;
 
 public static class CardLoader
 {
