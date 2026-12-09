@@ -1,10 +1,12 @@
+using PartyCards.Models.Requests;
+
 namespace PartyCards.Models;
 
 public sealed class Player(
     int id,
     string name,
     Func<SelectionRequest, Task<int>> selectIndex,
-    Func<string, Task<string>> enterText
+    Func<TextRequest, Task<string>> enterText
     )
 {
     private readonly List<Card> _hand = [];
@@ -15,7 +17,7 @@ public sealed class Player(
 
     public Func<SelectionRequest, Task<int>> SelectIndexAsync { get; } = selectIndex;
 
-    public Func<string, Task<string>> EnterTextAsync { get; } = enterText;
+    public Func<TextRequest, Task<string>> EnterTextAsync { get; } = enterText;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
     public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();
