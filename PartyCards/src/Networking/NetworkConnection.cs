@@ -1,0 +1,50 @@
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace PartyCards.Networking;
+
+public sealed class NetworkConnection : IDisposable
+{
+    private readonly TcpClient _client;
+    private readonly StreamReader _reader;
+    private readonly StreamWriter _writer;
+
+    public NetworkConnection(TcpClient client)
+    {
+        _client = client;
+
+        var stream = client.GetStream();
+
+        _reader = new StreamReader(stream);
+        _writer = new StreamWriter(stream)
+        {
+            AutoFlush = true
+        };
+    }
+
+    public async Task SendAsync<T>(T message)
+    {
+        var json = JsonSerializer.Serialize(message);
+
+        await _writer.WriteLineAsync(json);
+    }
+
+    public async Task<T> ReceiveAsync<T>()
+    {
+        var json = await _reader.ReadLineAsync();
+
+        if (json is null)
+        {
+            throw new EndOfStreamException("Connection closed.");
+        }
+
+        return JsonSerializer.Deserialize<T>(json) ?? throw new JsonException("Invalid message.");
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _reader.Dispose();
+        _writer.Dispose();
+    }
+}

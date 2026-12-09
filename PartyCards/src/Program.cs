@@ -1,6 +1,7 @@
 ﻿using PartyCards.Loading;
 using PartyCards.Models;
 using PartyCards.Engine;
+using PartyCards.Networking;
 using PartyCards.Rules;
 
 namespace PartyCards;
@@ -16,6 +17,15 @@ public static class Program
         var redDeck = CardLoader.Load(Path.Combine(cardsPath, "redApples.txt"), CardType.Red);
         var greenDeck = CardLoader.Load(Path.Combine(cardsPath, "greenApples.txt"), CardType.Green);
 
+        var server = new GameServer(2048);
+        var client = new GameClient("localhost", 2048);
+
+        await Task.WhenAll(
+            server.RunAsync(expectedClients: 1),
+            client.RunAsync());
+        
+        
+        
         var decks = new Dictionary<CardType, Deck>
         {
             [CardType.Red] = redDeck,
