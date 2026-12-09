@@ -5,7 +5,8 @@ namespace PartyCards.Rules;
 
 public sealed class StandardRuleSet(
     int greenCardCount = 1,
-    int handSize = 7) : IRuleSet
+    int handSize = 7
+    ) : IRuleSet
 {
     public IReadOnlyList<IGamePhase> Phases { get; } =
     [
