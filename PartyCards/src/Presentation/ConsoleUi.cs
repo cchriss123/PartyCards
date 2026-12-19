@@ -74,4 +74,9 @@ public sealed class ConsoleUi : IGameUi
 
         return builder.ToString();
     }
+    
+    public void ShowMessage(string message)
+    {
+        Console.WriteLine(message);
+    }
 }

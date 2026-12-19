@@ -1,8 +1,11 @@
 using System.Net.Sockets;
+using PartyCards.Models.Requests;
+using PartyCards.Networking.Protocol;
+using PartyCards.Presentation;
 
 namespace PartyCards.Networking;
 
-public sealed class GameClient(string host, int port)
+public sealed class GameClient(string host, int port, IGameUi ui)
 {
     public async Task RunAsync()
     {
@@ -12,8 +15,55 @@ public sealed class GameClient(string host, int port)
 
         using var connection = new NetworkConnection(client);
 
-        Console.WriteLine("Connected to server.");
+        while (true)
+        {
+            NetworkMessage message;
 
-        // Message handling will happen here.
+            try
+            {
+                message = await connection.ReceiveAsync<NetworkMessage>();
+            }
+            catch (EndOfStreamException)
+            {
+                return;
+            }
+
+            await HandleMessageAsync(message, connection);
+        }
+    }
+
+    private async Task HandleMessageAsync(NetworkMessage message, NetworkConnection connection)
+    {
+        switch (message.Type)
+        {
+            case MessageType.SelectionRequest:
+            {
+                var request = message.GetPayload<SelectionRequest>();
+                var index = await ui.SelectIndexAsync(request);
+                    
+                await connection.SendAsync(NetworkMessage.Create(MessageType.SelectionResponse, index));
+
+                break;
+            }
+
+            case MessageType.TextRequest:
+            {
+                var request = message.GetPayload<TextRequest>();
+                var text = await ui.EnterTextAsync(request);
+                    
+                await connection.SendAsync(NetworkMessage.Create(MessageType.TextResponse, text));
+
+                break;
+            }
+
+            case MessageType.Notification:
+            {
+                ui.ShowMessage(message.GetPayload<string>());
+                break;
+            }
+
+            default:
+                throw new InvalidDataException($"Unexpected message type: {message.Type}");
+        }
     }
 }

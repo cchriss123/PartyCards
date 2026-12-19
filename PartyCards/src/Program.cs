@@ -2,6 +2,7 @@
 using PartyCards.Models;
 using PartyCards.Engine;
 using PartyCards.Networking;
+using PartyCards.Presentation;
 using PartyCards.Rules;
 
 namespace PartyCards;
@@ -18,7 +19,7 @@ public static class Program
         var greenDeck = CardLoader.Load(Path.Combine(cardsPath, "greenApples.txt"), CardType.Green);
 
         var server = new GameServer(2048);
-        var client = new GameClient("localhost", 2048);
+        var client = new GameClient("localhost", 2048, new ConsoleUi());
 
         await Task.WhenAll(
             server.RunAsync(expectedClients: 1),
