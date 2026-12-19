@@ -3,36 +3,35 @@ using System.Net.Sockets;
 
 namespace PartyCards.Networking;
 
-public sealed class GameServer(int port)
+public sealed class GameServer(int port) : IDisposable
 {
-    public async Task RunAsync(int expectedClients)
+    private readonly List<NetworkConnection> _connections = [];
+
+    public async Task<IReadOnlyList<NetworkConnection>> AcceptConnectionsAsync(
+        int expectedClients)
     {
+        if (expectedClients == 0)
+            return _connections.AsReadOnly();
+
         using var listener = new TcpListener(IPAddress.Any, port);
         listener.Start();
 
-        var connections = new List<NetworkConnection>();
-
-        try
+        while (_connections.Count < expectedClients)
         {
-            while (connections.Count < expectedClients)
-            {
-                var client = await listener.AcceptTcpClientAsync();
-                connections.Add(new NetworkConnection(client));
+            var client = await listener.AcceptTcpClientAsync();
+            _connections.Add(new NetworkConnection(client));
 
-                Console.WriteLine(
-                    $"Connected: {connections.Count}/{expectedClients}");
-            }
-
-            Console.WriteLine("All clients connected.");
-
-            // Game initialization will happen here.
+            Console.WriteLine($"Connected: {_connections.Count}/{expectedClients}");
         }
-        finally
+
+        return _connections.AsReadOnly();
+    }
+
+    public void Dispose()
+    {
+        foreach (var connection in _connections)
         {
-            foreach (var connection in connections)
-            {
-                connection.Dispose();
-            }
+            connection.Dispose();
         }
     }
 }

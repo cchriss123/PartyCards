@@ -1,48 +1,47 @@
-﻿using PartyCards.Loading;
+﻿using PartyCards.Engine;
+using PartyCards.Loading;
 using PartyCards.Models;
-using PartyCards.Engine;
 using PartyCards.Networking;
 using PartyCards.Presentation;
 using PartyCards.Rules;
+using PartyCards.Setup;
 
 namespace PartyCards;
 
 public static class Program
 {
-    public static async Task Main(string[] args)
+    private const int Port = 2048;
+
+    public static Task Main()
     {
-        
-        
-        
-        var cardsPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Cards");
-        var redDeck = CardLoader.Load(Path.Combine(cardsPath, "redApples.txt"), CardType.Red);
-        var greenDeck = CardLoader.Load(Path.Combine(cardsPath, "greenApples.txt"), CardType.Green);
+        int botCount = 4;
+        int humanCount = 0;
 
-        var server = new GameServer(2048);
-        var client = new GameClient("localhost", 2048, new ConsoleUi());
+        if (humanCount == 0) 
+            return RunGameAsync(botCount, []);
 
-        await Task.WhenAll(
-            server.RunAsync(expectedClients: 1),
+        var client = new GameClient("localhost", Port, new ConsoleUi());
+
+        return Task.WhenAll(
+            RunServerAsync(botCount, humanCount),
             client.RunAsync());
-        
-        
-        
-        var decks = new Dictionary<CardType, Deck>
-        {
-            [CardType.Red] = redDeck,
-            [CardType.Green] = greenDeck
-        };
-        
-        
-        var players = Enumerable.Range(0, 4)
-            .Select(id => new Player(
-                id,
-                $"Bot {id + 1}",
-                selectIndex: _ => Task.FromResult(0),
-                enterText: _ => Task.FromResult("Example text")))
-            .ToList();
-        
-        
+    }
+
+    private static async Task RunServerAsync(int botCount, int humanCount)
+    {
+        using var server = new GameServer(Port);
+
+        var connections = await server.AcceptConnectionsAsync(humanCount);
+
+        await RunGameAsync(botCount, connections);
+    }
+
+    private static async Task RunGameAsync(
+        int botCount, IReadOnlyList<NetworkConnection> connections)
+    {
+        var players = await GameLobby.CreatePlayersAsync(botCount, connections);
+
+        var decks = CreateDecks();
         var state = new GameState(players, decks);
         var ruleSet = new StandardRuleSet();
         var engine = new GameEngine(ruleSet, state);
@@ -56,4 +55,21 @@ public static class Program
             Console.WriteLine($"{player.Name}: {player.AwardedCards.Count} points");
         }
     }
+
+    private static Dictionary<CardType, Deck> CreateDecks()
+    {
+        var cardsPath = Path.Combine(
+            AppContext.BaseDirectory, "Resources", "Cards");
+
+        return new Dictionary<CardType, Deck>
+        {
+            [CardType.Red] = CardLoader.Load(
+                Path.Combine(cardsPath, "redApples.txt"), CardType.Red),
+
+            [CardType.Green] = CardLoader.Load(
+                Path.Combine(cardsPath, "greenApples.txt"), CardType.Green)
+        };
+    }
+    
+
 }

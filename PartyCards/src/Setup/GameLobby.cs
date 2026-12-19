@@ -1,0 +1,49 @@
+using PartyCards.Models;
+using PartyCards.Models.Requests;
+using PartyCards.Networking;
+
+namespace PartyCards.Setup;
+
+public static class GameLobby
+{
+    public static async Task<IReadOnlyList<Player>> CreatePlayersAsync(
+        int botCount, IReadOnlyList<NetworkConnection> connections)
+    {
+        var tasks = connections.Select((connection, id) =>
+            CreateNetworkPlayerAsync(id, connection));
+
+        var networkPlayers = await Task.WhenAll(tasks);
+        var players = networkPlayers.ToList();
+
+        for (int i = 0; i < botCount; i++)
+        {
+            players.Add(CreateBot(players.Count));
+        }
+
+        return players;
+    }
+
+    private static Player CreateBot(int id)
+    {
+        return new Player(
+            id,
+            $"Bot {id + 1}",
+            selectIndex: _ => Task.FromResult(0),
+            enterText: _ => Task.FromResult("Example text"));
+    }
+
+    private static async Task<Player> CreateNetworkPlayerAsync(
+        int id, NetworkConnection connection)
+    {
+        var networkPlayer = new NetworkPlayer(connection);
+
+        var name = await networkPlayer.EnterTextAsync(
+            new TextRequest("Enter your name:", []));
+
+        return new Player(
+            id,
+            name,
+            networkPlayer.SelectIndexAsync,
+            networkPlayer.EnterTextAsync);
+    }
+}
