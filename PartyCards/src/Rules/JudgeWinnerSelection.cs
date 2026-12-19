@@ -1,4 +1,6 @@
 using PartyCards.Models;
+using SelectionRequest = PartyCards.Models.Requests.SelectionRequest;
+
 
 namespace PartyCards.Rules;
 
