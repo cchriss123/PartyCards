@@ -1,5 +1,5 @@
 using System.Net.Sockets;
-using PartyCards.Models.Interactions;
+using PartyCards.Interactions;
 using PartyCards.Networking.Protocol;
 using PartyCards.Presentation;
 

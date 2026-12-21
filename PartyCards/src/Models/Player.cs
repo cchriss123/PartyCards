@@ -1,4 +1,4 @@
-using PartyCards.Models.Interactions;
+using PartyCards.Interactions;
 
 namespace PartyCards.Models;
 

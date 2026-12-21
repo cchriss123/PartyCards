@@ -1,7 +1,7 @@
 using System.Text;
+using PartyCards.Interactions;
 using PartyCards.Models;
-using PartyCards.Models.Interactions;
-using SelectionRequest = PartyCards.Models.Interactions.SelectionRequest;
+using SelectionRequest = PartyCards.Interactions.SelectionRequest;
 
 namespace PartyCards.Presentation;
 

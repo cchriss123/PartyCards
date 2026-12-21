@@ -1,4 +1,4 @@
-using PartyCards.Models.Interactions;
+using PartyCards.Interactions;
 using PartyCards.Networking.Protocol;
 
 namespace PartyCards.Networking;
@@ -18,7 +18,10 @@ public sealed class NetworkPlayer(NetworkConnection connection)
         if (index >= 0 && index < request.CardOptions.Count)
             return index;
 
-        await NotifyAsync("Invalid selection. The first card was selected for you.");
+        await connection.SendAsync(
+            NetworkMessage.Create(
+                MessageType.Warning,
+                "Invalid selection. The first card was selected for you."));
         return 0;
     }
 
@@ -34,13 +37,7 @@ public sealed class NetworkPlayer(NetworkConnection connection)
 
         return text;
     }
-
-    public Task NotifyAsync(string message)
-    {
-        return connection.SendAsync(
-            NetworkMessage.Create(MessageType.Warning, message));
-    }
-
+    
     private async Task<T> ReceiveResponseAsync<T>(MessageType expectedType)
     {
         var response = await connection.ReceiveAsync<NetworkMessage>();
@@ -52,9 +49,8 @@ public sealed class NetworkPlayer(NetworkConnection connection)
         return response.GetPayload<T>();
     }
     
-    public Task NotifyAsync(GameNotification notification)
+    public Task SendNotificationAsync(GameNotification notification)
     {
-        return connection.SendAsync(
-            NetworkMessage.Create(MessageType.GameNotification, notification));
+        return connection.SendAsync(NetworkMessage.Create(MessageType.GameNotification, notification));
     }
 }

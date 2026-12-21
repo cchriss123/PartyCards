@@ -1,5 +1,5 @@
+using PartyCards.Interactions;
 using PartyCards.Models;
-using PartyCards.Models.Interactions;
 using PartyCards.Networking;
 
 namespace PartyCards.Startup;
@@ -7,10 +7,12 @@ namespace PartyCards.Startup;
 public static class GameLobby
 {
     public static async Task<IReadOnlyList<Player>> CreatePlayersAsync(
-        int botCount, IReadOnlyList<NetworkConnection> connections)
+        int botCount,
+        IReadOnlyList<NetworkConnection> connections,
+        GameNotifier notifier)
     {
         var tasks = connections.Select((connection, id) =>
-            CreateNetworkPlayerAsync(id, connection));
+            CreateNetworkPlayerAsync(id, connection, notifier));
 
         var networkPlayers = await Task.WhenAll(tasks);
         var players = networkPlayers.ToList();
@@ -33,12 +35,13 @@ public static class GameLobby
     }
 
     private static async Task<Player> CreateNetworkPlayerAsync(
-        int id, NetworkConnection connection)
+        int id, NetworkConnection connection, GameNotifier notifier)
     {
         var networkPlayer = new NetworkPlayer(connection);
 
-        var name = await networkPlayer.EnterTextAsync(
-            new TextRequest("Enter your name:", []));
+        notifier.Subscribe(networkPlayer.SendNotificationAsync);
+
+        var name = await networkPlayer.EnterTextAsync(new TextRequest("Enter your name:", []));
 
         return new Player(
             id,

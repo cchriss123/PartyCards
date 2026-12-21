@@ -1,4 +1,5 @@
 ﻿using PartyCards.Engine;
+using PartyCards.Interactions;
 using PartyCards.Loading;
 using PartyCards.Models;
 using PartyCards.Networking;
@@ -22,6 +23,7 @@ public static class Program
 
         var client = new GameClient("localhost", Port, new ConsoleUi());
 
+
         return Task.WhenAll(
             RunServerAsync(botCount, humanCount),
             client.RunAsync());
@@ -38,7 +40,9 @@ public static class Program
 
     private static async Task RunGameAsync(int botCount, IReadOnlyList<NetworkConnection> connections)
     {
-        var players = await GameLobby.CreatePlayersAsync(botCount, connections);
+        var notifier = new GameNotifier();
+
+        var players = await GameLobby.CreatePlayersAsync(botCount, connections, notifier);
 
         var decks = CreateDecks();
         var state = new GameState(players, decks);
