@@ -1,8 +1,8 @@
 using PartyCards.Models;
-using PartyCards.Models.Requests;
+using PartyCards.Models.Interactions;
 using PartyCards.Networking;
 
-namespace PartyCards.Setup;
+namespace PartyCards.Startup;
 
 public static class GameLobby
 {

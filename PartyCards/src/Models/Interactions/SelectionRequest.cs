@@ -1,4 +1,4 @@
-namespace PartyCards.Models.Requests;
+namespace PartyCards.Models.Interactions;
 
 public sealed record SelectionRequest(
     string Prompt,

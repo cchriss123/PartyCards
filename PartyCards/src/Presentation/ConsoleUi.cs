@@ -1,7 +1,7 @@
 using System.Text;
 using PartyCards.Models;
-using PartyCards.Models.Requests;
-using SelectionRequest = PartyCards.Models.Requests.SelectionRequest;
+using PartyCards.Models.Interactions;
+using SelectionRequest = PartyCards.Models.Interactions.SelectionRequest;
 
 namespace PartyCards.Presentation;
 
@@ -75,8 +75,18 @@ public sealed class ConsoleUi : IGameUi
         return builder.ToString();
     }
     
-    public void ShowMessage(string message)
+    public void ShowWarning(string message)
     {
-        Console.WriteLine(message);
+        Console.WriteLine($"Warning: {message}");
+    }
+    
+    public void ShowNotification(GameNotification notification)
+    {
+        Console.WriteLine(notification.Message);
+
+        if (notification.ContextCards.Count > 0)
+        {
+            Console.WriteLine(FormatContextCards(notification.ContextCards));
+        }
     }
 }

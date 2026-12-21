@@ -4,7 +4,7 @@ using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Presentation;
 using PartyCards.Rules;
-using PartyCards.Setup;
+using PartyCards.Startup;
 
 namespace PartyCards;
 
@@ -14,8 +14,8 @@ public static class Program
 
     public static Task Main()
     {
-        int botCount = 4;
-        int humanCount = 0;
+        int botCount = 3;
+        int humanCount = 1;
 
         if (humanCount == 0) 
             return RunGameAsync(botCount, []);
@@ -36,8 +36,7 @@ public static class Program
         await RunGameAsync(botCount, connections);
     }
 
-    private static async Task RunGameAsync(
-        int botCount, IReadOnlyList<NetworkConnection> connections)
+    private static async Task RunGameAsync(int botCount, IReadOnlyList<NetworkConnection> connections)
     {
         var players = await GameLobby.CreatePlayersAsync(botCount, connections);
 
@@ -58,8 +57,7 @@ public static class Program
 
     private static Dictionary<CardType, Deck> CreateDecks()
     {
-        var cardsPath = Path.Combine(
-            AppContext.BaseDirectory, "Resources", "Cards");
+        var cardsPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Cards");
 
         return new Dictionary<CardType, Deck>
         {

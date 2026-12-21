@@ -1,5 +1,5 @@
 using PartyCards.Models;
-using SelectionRequest = PartyCards.Models.Requests.SelectionRequest;
+using SelectionRequest = PartyCards.Models.Interactions.SelectionRequest;
 
 
 namespace PartyCards.Rules;

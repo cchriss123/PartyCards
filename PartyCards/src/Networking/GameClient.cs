@@ -1,5 +1,5 @@
 using System.Net.Sockets;
-using PartyCards.Models.Requests;
+using PartyCards.Models.Interactions;
 using PartyCards.Networking.Protocol;
 using PartyCards.Presentation;
 
@@ -55,12 +55,16 @@ public sealed class GameClient(string host, int port, IGameUi ui)
 
                 break;
             }
-
-            case MessageType.Notification:
+            
+            case MessageType.GameNotification:
             {
-                ui.ShowMessage(message.GetPayload<string>());
+                var notification = message.GetPayload<GameNotification>();
+                ui.ShowNotification(notification);
                 break;
             }
+            case MessageType.Warning:
+                ui.ShowWarning(message.GetPayload<string>());
+                break;
 
             default:
                 throw new InvalidDataException($"Unexpected message type: {message.Type}");

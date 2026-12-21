@@ -1,4 +1,4 @@
-using PartyCards.Models.Requests;
+using PartyCards.Models.Interactions;
 using PartyCards.Networking.Protocol;
 
 namespace PartyCards.Networking;
@@ -38,7 +38,7 @@ public sealed class NetworkPlayer(NetworkConnection connection)
     public Task NotifyAsync(string message)
     {
         return connection.SendAsync(
-            NetworkMessage.Create(MessageType.Notification, message));
+            NetworkMessage.Create(MessageType.Warning, message));
     }
 
     private async Task<T> ReceiveResponseAsync<T>(MessageType expectedType)
@@ -50,5 +50,11 @@ public sealed class NetworkPlayer(NetworkConnection connection)
                 $"Expected {expectedType}, received {response.Type}.");
 
         return response.GetPayload<T>();
+    }
+    
+    public Task NotifyAsync(GameNotification notification)
+    {
+        return connection.SendAsync(
+            NetworkMessage.Create(MessageType.GameNotification, notification));
     }
 }

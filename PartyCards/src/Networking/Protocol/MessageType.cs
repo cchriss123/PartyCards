@@ -5,7 +5,8 @@ namespace PartyCards.Networking.Protocol;
 [JsonConverter(typeof(JsonStringEnumConverter<MessageType>))]
 public enum MessageType
 {
-    Notification,
+    GameNotification,
+    Warning,
     SelectionRequest,
     SelectionResponse,
     TextRequest,
