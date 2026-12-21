@@ -1,3 +1,4 @@
+using PartyCards.Interactions;
 using PartyCards.Models;
 
 namespace PartyCards.Phases;
@@ -15,6 +16,10 @@ public sealed class DrawCardsPhase(CardType cardType, int cardCount) : IGamePhas
             state.ActiveCards.Add(deck.Draw());
         }
 
-        return Task.CompletedTask;
+        var notification = new GameNotification(
+            "You are the judge. Waiting for submissions...",
+            [.. state.ActiveCards]);
+
+        return state.Judge.Interaction.NotifyAsync(notification);
     }
 }

@@ -32,7 +32,7 @@ public sealed class SubmitCardsPhase(
             state.ActiveCards
             );
 
-        var index = await player.SelectIndexAsync(request);
+        var index = await player.Interaction.SelectIndexAsync(request);
 
         return new CardSubmission(player, player.Hand[index]);
     }

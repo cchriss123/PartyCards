@@ -17,7 +17,7 @@ public static class JudgeWinnerSelection
             cards,
             state.ActiveCards);
 
-        var index = await state.Judge.SelectIndexAsync(request);
+        var index = await state.Judge.Interaction.SelectIndexAsync(request);
 
         return state.Submissions[index];
     }

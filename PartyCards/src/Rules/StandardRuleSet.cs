@@ -17,16 +17,6 @@ public sealed class StandardRuleSet(
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];
-    
-    // public IReadOnlyList<IGamePhase> Phases { get; } =
-    // [
-    //     new DrawCardsPhase(CardType.Green, greenCardCount, broadcast),
-    //     new SubmitCardsPhase((player, state) => player != state.Judge),
-    //     new ShuffleSubmissionsPhase(broadcast),
-    //     new SelectWinnerPhase(JudgeWinnerSelection.SelectAsync, broadcast),
-    //     new RefillPhase(CardType.Red, handSize),
-    //     new RotateJudgePhase()
-    // ];
 
     public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, handSize);
 

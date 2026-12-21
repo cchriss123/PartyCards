@@ -7,9 +7,16 @@ namespace PartyCards.Presentation;
 
 public sealed class ConsoleUi : IGameUi
 {
+    private string _lastNotificationCards = string.Empty;
+
     public Task<int> SelectIndexAsync(SelectionRequest request)
     {
-        Console.WriteLine(FormatContextCards(request.ContextCards));
+        // The judge may have just seen these cards while waiting for submissions.
+        var context = FormatContextCards(request.ContextCards);
+        if (context != _lastNotificationCards)
+            Console.Write(context);
+
+        _lastNotificationCards = string.Empty;
         Console.WriteLine(request.Prompt);
         Console.WriteLine();
         Console.Write(FormatCardOptions(request.CardOptions));
@@ -28,7 +35,8 @@ public sealed class ConsoleUi : IGameUi
 
     public Task<string> EnterTextAsync(TextRequest request)
     {
-        Console.WriteLine(FormatContextCards(request.ContextCards));
+        _lastNotificationCards = string.Empty;
+        Console.Write(FormatContextCards(request.ContextCards));
         Console.WriteLine(request.Prompt);
 
         while (true)
@@ -51,14 +59,13 @@ public sealed class ConsoleUi : IGameUi
         var builder = new StringBuilder();
 
         builder.AppendLine("========================================");
-        builder.AppendLine($"ContextCards card{(cards.Count == 1 ? "" : "s")}:");
 
         foreach (var card in cards)
         {
             builder.AppendLine($"  * {card.Text}");
         }
 
-        builder.Append("========================================");
+        builder.AppendLine("========================================");
 
         return builder.ToString();
     }
@@ -82,11 +89,9 @@ public sealed class ConsoleUi : IGameUi
     
     public void ShowNotification(GameNotification notification)
     {
+        Console.WriteLine();
         Console.WriteLine(notification.Message);
-
-        if (notification.ContextCards.Count > 0)
-        {
-            Console.WriteLine(FormatContextCards(notification.ContextCards));
-        }
+        _lastNotificationCards = FormatContextCards(notification.ContextCards);
+        Console.Write(_lastNotificationCards);
     }
 }

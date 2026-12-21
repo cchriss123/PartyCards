@@ -8,11 +8,10 @@ public static class GameLobby
 {
     public static async Task<IReadOnlyList<Player>> CreatePlayersAsync(
         int botCount,
-        IReadOnlyList<NetworkConnection> connections,
-        GameNotifier notifier)
+        IReadOnlyList<NetworkConnection> connections)
     {
         var tasks = connections.Select((connection, id) =>
-            CreateNetworkPlayerAsync(id, connection, notifier));
+            CreateNetworkPlayerAsync(id, connection));
 
         var networkPlayers = await Task.WhenAll(tasks);
         var players = networkPlayers.ToList();
@@ -27,26 +26,25 @@ public static class GameLobby
 
     private static Player CreateBot(int id)
     {
-        return new Player(
-            id,
-            $"Bot {id + 1}",
-            selectIndex: _ => Task.FromResult(0),
-            enterText: _ => Task.FromResult("Example text"));
+        var interaction = new PlayerInteraction(
+            SelectIndexAsync: _ => Task.FromResult(0),
+            EnterTextAsync: _ => Task.FromResult("Example text"),
+            NotifyAsync: _ => Task.CompletedTask);
+
+        return new Player(id, $"Bot {id + 1}", interaction);
     }
 
     private static async Task<Player> CreateNetworkPlayerAsync(
-        int id, NetworkConnection connection, GameNotifier notifier)
+        int id, NetworkConnection connection)
     {
         var networkPlayer = new NetworkPlayer(connection);
-
-        notifier.Subscribe(networkPlayer.SendNotificationAsync);
-
-        var name = await networkPlayer.EnterTextAsync(new TextRequest("Enter your name:", []));
-
-        return new Player(
-            id,
-            name,
+        var interaction = new PlayerInteraction(
             networkPlayer.SelectIndexAsync,
-            networkPlayer.EnterTextAsync);
+            networkPlayer.EnterTextAsync,
+            networkPlayer.SendNotificationAsync);
+
+        var name = await interaction.EnterTextAsync(new TextRequest("Enter your name:", []));
+
+        return new Player(id, name, interaction);
     }
 }

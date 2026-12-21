@@ -40,9 +40,8 @@ public static class Program
 
     private static async Task RunGameAsync(int botCount, IReadOnlyList<NetworkConnection> connections)
     {
-        var notifier = new GameNotifier();
 
-        var players = await GameLobby.CreatePlayersAsync(botCount, connections, notifier);
+        var players = await GameLobby.CreatePlayersAsync(botCount, connections);
 
         var decks = CreateDecks();
         var state = new GameState(players, decks);

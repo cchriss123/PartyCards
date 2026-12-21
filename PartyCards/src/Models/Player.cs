@@ -2,12 +2,7 @@ using PartyCards.Interactions;
 
 namespace PartyCards.Models;
 
-public sealed class Player(
-    int id,
-    string name,
-    Func<SelectionRequest, Task<int>> selectIndex,
-    Func<TextRequest, Task<string>> enterText
-    )
+public sealed class Player(int id, string name, PlayerInteraction interaction)
 {
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
@@ -15,9 +10,7 @@ public sealed class Player(
     public int Id { get; } = id;
     public string Name { get; } = name;
 
-    public Func<SelectionRequest, Task<int>> SelectIndexAsync { get; } = selectIndex;
-
-    public Func<TextRequest, Task<string>> EnterTextAsync { get; } = enterText;
+    public PlayerInteraction Interaction { get; } = interaction;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
     public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();
