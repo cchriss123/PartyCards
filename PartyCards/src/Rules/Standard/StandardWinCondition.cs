@@ -1,6 +1,6 @@
 using PartyCards.Models;
 
-namespace PartyCards.Rules;
+namespace PartyCards.Rules.Standard;
 
 public static class StandardWinCondition
 {

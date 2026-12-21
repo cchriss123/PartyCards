@@ -1,7 +1,7 @@
 using PartyCards.Models;
 using PartyCards.Phases;
 
-namespace PartyCards.Rules;
+namespace PartyCards.Rules.Standard;
 
 public sealed class StandardRuleSet(
     int greenCardCount = 1,
@@ -10,10 +10,10 @@ public sealed class StandardRuleSet(
 {
     public IReadOnlyList<IGamePhase> Phases { get; } =
     [
-        new DrawCardsPhase(CardType.Green, greenCardCount),
-        new SubmitCardsPhase((player, state) => player != state.Judge),
+        new DrawCardsPhase(CardType.Green, greenCardCount, StandardPlayerInteractions.NotifyJudgeAsync),
+        new SubmitCardsPhase((player, state) => player != state.Judge, StandardPlayerInteractions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
-        new SelectWinnerPhase(JudgeWinnerSelection.SelectAsync),
+        new SelectWinnerPhase(StandardPlayerInteractions.SelectWinnerAsync),
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];

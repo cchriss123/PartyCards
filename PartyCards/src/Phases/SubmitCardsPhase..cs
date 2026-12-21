@@ -1,10 +1,11 @@
 using PartyCards.Models;
-using SelectionRequest = PartyCards.Interactions.SelectionRequest;
 
 namespace PartyCards.Phases;
 
 public sealed class SubmitCardsPhase(
-    Func<Player, GameState, bool> canSubmit) : IGamePhase
+    Func<Player, GameState, bool> canSubmit,
+    Func<Player, GameState, Task<CardSubmission>> selectCardAsync)
+    : IGamePhase
 {
     public async Task ExecuteAsync(GameState state)
     {
@@ -12,7 +13,7 @@ public sealed class SubmitCardsPhase(
 
         var tasks = state.Players
             .Where(player => canSubmit(player, state))
-            .Select(player => SelectCardAsync(player, state));
+            .Select(player => selectCardAsync(player, state));
 
         var submissions = await Task.WhenAll(tasks);
 
@@ -21,19 +22,5 @@ public sealed class SubmitCardsPhase(
             submission.Player.RemoveCardFromHand(submission.Card);
             state.Submissions.Add(submission);
         }
-    }
-
-    private static async Task<CardSubmission> SelectCardAsync(
-        Player player, GameState state)
-    {
-        var request = new SelectionRequest(
-            "Choose a card to play",
-            player.Hand,
-            state.ActiveCards
-            );
-
-        var index = await player.Interaction.SelectIndexAsync(request);
-
-        return new CardSubmission(player, player.Hand[index]);
     }
 }

@@ -1,7 +1,7 @@
 using PartyCards.Models;
 using PartyCards.Phases;
 
-namespace PartyCards.Rules;
+namespace PartyCards.Rules.Standard;
 
 public static class StandardGameSetup
 {

@@ -5,6 +5,7 @@ using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Presentation;
 using PartyCards.Rules;
+using PartyCards.Rules.Standard;
 using PartyCards.Startup;
 
 namespace PartyCards;

@@ -1,9 +1,11 @@
-using PartyCards.Interactions;
 using PartyCards.Models;
 
 namespace PartyCards.Phases;
 
-public sealed class DrawCardsPhase(CardType cardType, int cardCount) : IGamePhase
+public sealed class DrawCardsPhase(
+    CardType cardType,
+    int cardCount,
+    Func<GameState, Task>? onDrawAsync = null) : IGamePhase
 {
     public Task ExecuteAsync(GameState state)
     {
@@ -16,10 +18,7 @@ public sealed class DrawCardsPhase(CardType cardType, int cardCount) : IGamePhas
             state.ActiveCards.Add(deck.Draw());
         }
 
-        var notification = new GameNotification(
-            "You are the judge. Waiting for submissions...",
-            [.. state.ActiveCards]);
-
-        return state.Judge.Interaction.NotifyAsync(notification);
+        return onDrawAsync?.Invoke(state) ?? Task.CompletedTask;
     }
 }
+
