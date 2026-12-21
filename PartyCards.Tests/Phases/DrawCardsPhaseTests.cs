@@ -71,10 +71,18 @@ public class DrawCardsPhaseTests
         Assert.All(contexts, cards => Assert.Same(green, Assert.Single(cards)));
         Assert.Same(green, Assert.Single(player.AwardedCards));
 
-        var submissions = Assert.Single(playerNotifications);
+        Assert.Equal(2, playerNotifications.Count);
+        Assert.Equal(2, judgeNotifications.Count);
+
+        var submissions = playerNotifications[0];
 
         Assert.Same(red, Assert.Single(submissions.ContextCards));
-        Assert.Single(judgeNotifications);
+
+        var result = playerNotifications[1];
+
+        Assert.Same(red, Assert.Single(result.ContextCards));
+        Assert.Contains(player.Name, result.Message);
+        Assert.Equal(result, judgeNotifications[1]);
     }
 
     [Fact]

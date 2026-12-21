@@ -51,12 +51,26 @@ public static class Program
 
         await engine.RunAsync();
 
-        Console.WriteLine($"Game finished after {state.RoundNumber} rounds.");
+        var scoreboard = string.Join(
+            Environment.NewLine,
+            players.Select(player =>
+                $"{player.Name}: {player.AwardedCards.Count} points"));
 
-        foreach (var player in players)
+        var message = $"Game finished after {state.RoundNumber} rounds."
+                      + Environment.NewLine + scoreboard;
+
+        if (connections.Count == 0)
         {
-            Console.WriteLine($"{player.Name}: {player.AwardedCards.Count} points");
+            Console.WriteLine(message);
+            return;
         }
+
+        var notification = new GameNotification(message, []);
+
+        var tasks = players.Select(player =>
+            player.Interaction.NotifyAsync(notification));
+
+        await Task.WhenAll(tasks);
     }
 
     private static Dictionary<CardType, Deck> CreateDecks()

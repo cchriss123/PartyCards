@@ -52,4 +52,17 @@ public static class StandardPlayerInteractions
 
         return state.Submissions[index];
     }
+    
+    public static Task AnnounceWinnerAsync(
+        GameState state, CardSubmission winner)
+    {
+        var notification = new GameNotification(
+            $"Round {state.RoundNumber + 1} - {winner.Player.Name} won with:",
+            [winner.Card]);
+
+        var tasks = state.Players
+            .Select(player => player.Interaction.NotifyAsync(notification));
+
+        return Task.WhenAll(tasks);
+    }
 }
