@@ -1,7 +1,6 @@
 using PartyCards.Interactions;
 using PartyCards.Models;
 using PartyCards.Phases;
-using PartyCards.Rules;
 using PartyCards.Rules.Standard;
 
 namespace PartyCards.Tests.Phases;
@@ -9,12 +8,13 @@ namespace PartyCards.Tests.Phases;
 public class DrawCardsPhaseTests
 {
     [Fact]
-    public async Task Rule06_JudgeGetsAnEarlyRevealAndEveryoneGetsContextWhenChoosing()
+    public async Task Rule06And08_PlayersReceiveCorrectCardsAndNotifications()
     {
         var green = new Card("Dangerous", CardType.Green);
         var red = new Card("Slasher films", CardType.Red);
 
         var judgeNotifications = new List<GameNotification>();
+        var playerNotifications = new List<GameNotification>();
         var contexts = new List<Card[]>();
 
         Task<int> ChooseFirst(SelectionRequest request)
@@ -26,8 +26,11 @@ public class DrawCardsPhaseTests
         var player = new Player(0, "Chris", new PlayerInteraction(
             ChooseFirst,
             _ => throw new InvalidOperationException(),
-            _ => throw new InvalidOperationException(
-                "The non-judge already gets the card when choosing.")));
+            notification =>
+            {
+                playerNotifications.Add(notification);
+                return Task.CompletedTask;
+            }));
 
         var judge = new Player(1, "Sam", new PlayerInteraction(
             ChooseFirst,
@@ -57,14 +60,20 @@ public class DrawCardsPhaseTests
         var reveal = Assert.Single(judgeNotifications);
 
         Assert.Same(green, Assert.Single(reveal.ContextCards));
+        Assert.Empty(playerNotifications);
         Assert.Empty(contexts);
 
         await phases.OfType<SubmitCardsPhase>().Single().ExecuteAsync(state);
+        await phases.OfType<ShuffleSubmissionsPhase>().Single().ExecuteAsync(state);
         await phases.OfType<SelectWinnerPhase>().Single().ExecuteAsync(state);
 
         Assert.Equal(2, contexts.Count);
         Assert.All(contexts, cards => Assert.Same(green, Assert.Single(cards)));
         Assert.Same(green, Assert.Single(player.AwardedCards));
+
+        var submissions = Assert.Single(playerNotifications);
+
+        Assert.Same(red, Assert.Single(submissions.ContextCards));
         Assert.Single(judgeNotifications);
     }
 

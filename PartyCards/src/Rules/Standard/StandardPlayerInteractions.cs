@@ -33,6 +33,16 @@ public static class StandardPlayerInteractions
             .Select(submission => submission.Card)
             .ToArray();
 
+        var notification = new GameNotification(
+            "The following cards were played:",
+            cards);
+
+        var tasks = state.Players
+            .Where(player => player != state.Judge)
+            .Select(player => player.Interaction.NotifyAsync(notification));
+
+        await Task.WhenAll(tasks);
+
         var request = new SelectionRequest(
             "Choose the winning card",
             cards,
