@@ -13,7 +13,7 @@ public static class Program
 {
     private const int Port = 2048;
 
-    public static async Task Main()
+    public static Task Main()
     {
         int botCount = 3;
         int humanCount = 1;
@@ -21,19 +21,21 @@ public static class Program
         IGameUi ui = new ConsoleUi();
 
         if (humanCount == 0)
-        {
-            var bots = await GameLobby.CreatePlayersAsync(botCount, []);
-            var result = await RunGameAsync(bots);
-
-            ui.ShowGameResult(result);
-            return;
-        }
+            return RunBotGameAsync(botCount, ui);
 
         var client = new GameClient("localhost", Port, ui);
 
-        await Task.WhenAll(
+        return Task.WhenAll(
             RunServerAsync(botCount, humanCount),
             client.RunAsync());
+    }
+
+    private static async Task RunBotGameAsync(int botCount, IGameUi ui)
+    {
+        var bots = await GameLobby.CreatePlayersAsync(botCount, []);
+        var result = await RunGameAsync(bots);
+
+        ui.ShowGameResult(result);
     }
 
     private static async Task RunServerAsync(int botCount, int humanCount)
@@ -42,17 +44,12 @@ public static class Program
 
         var connections = await server.AcceptConnectionsAsync(humanCount);
         var players = await GameLobby.CreatePlayersAsync(botCount, connections);
-
         var result = await RunGameAsync(players);
 
-        var tasks = players.Select(player =>
-            player.Interaction.ShowGameResultAsync(result));
-
-        await Task.WhenAll(tasks);
+        await SendResultsAsync(players, result);
     }
 
-    private static async Task<GameResult> RunGameAsync(
-        IReadOnlyList<Player> players)
+    private static async Task<GameResult> RunGameAsync(IReadOnlyList<Player> players)
     {
         var state = new GameState(players, StandardDeckLoader.Load());
         var ruleSet = new StandardRuleSet();
@@ -64,5 +61,14 @@ public static class Program
             new PlayerScore(player.Name, ruleSet.GetScore(player)));
 
         return new GameResult(state.RoundNumber, [.. scores]);
+    }
+
+    private static Task SendResultsAsync(
+        IReadOnlyList<Player> players, GameResult result)
+    {
+        var tasks = players.Select(player =>
+            player.Interaction.ShowGameResultAsync(result));
+
+        return Task.WhenAll(tasks);
     }
 }
