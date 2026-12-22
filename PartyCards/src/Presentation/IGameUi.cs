@@ -1,5 +1,4 @@
 using PartyCards.Interactions;
-using PartyCards.Models;
 
 namespace PartyCards.Presentation;
 

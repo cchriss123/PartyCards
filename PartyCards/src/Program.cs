@@ -1,4 +1,6 @@
-﻿using PartyCards.Engine;
+﻿using System.Net.Sockets;
+using System.Text.Json;
+using PartyCards.Engine;
 using PartyCards.Interactions;
 using PartyCards.Loading;
 using PartyCards.Models;
@@ -13,21 +15,70 @@ public static class Program
 {
     private const int Port = 2048;
 
-    public static Task Main()
+    public static async Task Main()
     {
-        int botCount = 3;
-        int humanCount = 1;
-
         IGameUi ui = new ConsoleUi();
 
-        if (humanCount == 0)
-            return RunBotGameAsync(botCount, ui);
+        while (true)
+        {
+            try
+            {
+                switch (ConsoleMenu.ChooseMode())
+                {
+                    case StartupMode.Host:
+                        await RunHostAsync(ui);
+                        break;
 
-        var client = new GameClient("localhost", Port, ui);
+                    case StartupMode.Join:
+                        var address = ConsoleMenu.ReadHostAddress();
+                        var guest = new GameClient(address, Port, ui);
+                        await guest.RunAsync();
+                        break;
 
-        return Task.WhenAll(
-            RunServerAsync(botCount, humanCount),
-            client.RunAsync());
+                    case StartupMode.Simulate:
+                        var botCount = ConsoleMenu.ReadBotCount(humanCount: 0);
+                        await RunBotGameAsync(botCount, ui);
+                        break;
+
+                    case StartupMode.Exit:
+                        return;
+                }
+
+                ConsoleMenu.WaitForReturn();
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (SocketException error) when (error.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            {
+                ui.ShowWarning($"Port {Port} is already in use. Try joining the existing game.");
+            }
+            catch (Exception error) when (error is IOException or SocketException
+                                         or TimeoutException or JsonException
+                                         or InvalidDataException)
+            {
+                ui.ShowWarning(error.Message);
+            }
+        }
+    }
+
+    private static async Task RunHostAsync(IGameUi ui)
+    {
+        int humanCount = ConsoleMenu.ReadHumanCount();
+        int botCount = ConsoleMenu.ReadBotCount(humanCount);
+
+        using var server = new GameServer(Port, allowOtherDevices: humanCount > 1);
+        server.Start();
+
+        var hostClient = new GameClient("127.0.0.1", Port, ui);
+        var serverTask = RunServerAsync(server, botCount, humanCount);
+        var clientTask = hostClient.RunAsync();
+
+        // Surface a failure immediately so disposal can release the other side.
+        var first = await Task.WhenAny(serverTask, clientTask);
+        await first;
+        await Task.WhenAll(serverTask, clientTask);
     }
 
     private static async Task RunBotGameAsync(int botCount, IGameUi ui)
@@ -38,10 +89,8 @@ public static class Program
         ui.ShowGameResult(result);
     }
 
-    private static async Task RunServerAsync(int botCount, int humanCount)
+    private static async Task RunServerAsync(GameServer server, int botCount, int humanCount)
     {
-        using var server = new GameServer(Port);
-
         var connections = await server.AcceptConnectionsAsync(humanCount);
         var players = await GameLobby.CreatePlayersAsync(botCount, connections);
         var result = await RunGameAsync(players);
@@ -49,7 +98,8 @@ public static class Program
         await SendResultsAsync(players, result);
     }
 
-    private static async Task<GameResult> RunGameAsync(IReadOnlyList<Player> players)
+    private static async Task<GameResult> RunGameAsync(
+        IReadOnlyList<Player> players)
     {
         var state = new GameState(players, StandardDeckLoader.Load());
         var ruleSet = new StandardRuleSet();

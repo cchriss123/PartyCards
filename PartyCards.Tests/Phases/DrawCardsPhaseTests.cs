@@ -66,6 +66,12 @@ public class DrawCardsPhaseTests
         Assert.Empty(contexts);
 
         await phases.OfType<SubmitCardsPhase>().Single().ExecuteAsync(state);
+
+        var waiting = Assert.Single(playerNotifications);
+        Assert.Contains("Waiting for other players", waiting.Message);
+        Assert.Empty(waiting.ContextCards);
+        Assert.Single(judgeNotifications);
+
         await phases.OfType<ShuffleSubmissionsPhase>().Single().ExecuteAsync(state);
         await phases.OfType<SelectWinnerPhase>().Single().ExecuteAsync(state);
 
@@ -73,14 +79,15 @@ public class DrawCardsPhaseTests
         Assert.All(contexts, cards => Assert.Same(green, Assert.Single(cards)));
         Assert.Same(green, Assert.Single(player.AwardedCards));
 
-        Assert.Equal(2, playerNotifications.Count);
+        Assert.Equal(3, playerNotifications.Count);
         Assert.Equal(2, judgeNotifications.Count);
 
-        var submissions = playerNotifications[0];
+        var submissions = playerNotifications[1];
 
+        Assert.Contains("Waiting for the judge", submissions.Message);
         Assert.Same(red, Assert.Single(submissions.ContextCards));
 
-        var result = playerNotifications[1];
+        var result = playerNotifications[2];
 
         Assert.Same(red, Assert.Single(result.ContextCards));
         Assert.Contains(player.Name, result.Message);

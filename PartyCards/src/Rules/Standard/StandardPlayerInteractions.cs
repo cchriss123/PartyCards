@@ -14,8 +14,7 @@ public static class StandardPlayerInteractions
         return state.Judge.Interaction.NotifyAsync(notification);
     }
 
-    public static async Task<CardSubmission> SelectCardAsync(
-        Player player, GameState state)
+    public static async Task<CardSubmission> SelectCardAsync(Player player, GameState state)
     {
         var request = new SelectionRequest(
             "Choose a card to play",
@@ -23,6 +22,9 @@ public static class StandardPlayerInteractions
             state.ActiveCards);
 
         var index = await player.Interaction.SelectIndexAsync(request);
+
+        await player.Interaction.NotifyAsync(new GameNotification(
+            "Card selected. Waiting for other players to submit...", []));
 
         return new CardSubmission(player, player.Hand[index]);
     }
@@ -34,8 +36,7 @@ public static class StandardPlayerInteractions
             .ToArray();
 
         var notification = new GameNotification(
-            "The following cards were played:",
-            cards);
+            "All cards are in. Waiting for the judge to select a winner...", cards);
 
         var tasks = state.Players
             .Where(player => player != state.Judge)
@@ -52,17 +53,14 @@ public static class StandardPlayerInteractions
 
         return state.Submissions[index];
     }
-    
-    public static Task AnnounceWinnerAsync(
-        GameState state, CardSubmission winner)
+
+    public static Task AnnounceWinnerAsync(GameState state, CardSubmission winner)
     {
         var notification = new GameNotification(
             $"Round {state.RoundNumber + 1} - {winner.Player.Name} won with:",
             [winner.Card]);
 
-        var tasks = state.Players
-            .Select(player => player.Interaction.NotifyAsync(notification));
-
-        return Task.WhenAll(tasks);
+        return Task.WhenAll(state.Players.Select(player =>
+            player.Interaction.NotifyAsync(notification)));
     }
 }

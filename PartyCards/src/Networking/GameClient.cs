@@ -11,24 +11,40 @@ public sealed class GameClient(string host, int port, IGameUi ui)
     {
         using var client = new TcpClient();
 
-        await client.ConnectAsync(host, port);
+        await ConnectAsync(client);
 
         using var connection = new NetworkConnection(client);
 
         while (true)
         {
-            NetworkMessage message;
+            var message = await connection.ReceiveAsync<NetworkMessage>();
 
-            try
+            if (message.Type == MessageType.GameResult)
             {
-                message = await connection.ReceiveAsync<NetworkMessage>();
-            }
-            catch (EndOfStreamException)
-            {
+                ui.ShowGameResult(message.GetPayload<GameResult>());
                 return;
             }
 
             await HandleMessageAsync(message, connection);
+        }
+    }
+
+    private async Task ConnectAsync(TcpClient client)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        try
+        {
+            await client.ConnectAsync(host, port, timeout.Token);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Could not connect to {host} within five seconds.");
+        }
+        catch (SocketException error)
+        {
+            throw new IOException(
+                $"Could not connect to {host}. Check the address and that a game is waiting for players.", error);
         }
     }
 
@@ -40,9 +56,7 @@ public sealed class GameClient(string host, int port, IGameUi ui)
             {
                 var request = message.GetPayload<SelectionRequest>();
                 var index = await ui.SelectIndexAsync(request);
-                    
                 await connection.SendAsync(NetworkMessage.Create(MessageType.SelectionResponse, index));
-
                 break;
             }
 
@@ -50,26 +64,17 @@ public sealed class GameClient(string host, int port, IGameUi ui)
             {
                 var request = message.GetPayload<TextRequest>();
                 var text = await ui.EnterTextAsync(request);
-                    
                 await connection.SendAsync(NetworkMessage.Create(MessageType.TextResponse, text));
+                break;
+            }
 
-                break;
-            }
-            
             case MessageType.GameNotification:
-            {
-                var notification = message.GetPayload<GameNotification>();
-                ui.ShowNotification(notification);
+                ui.ShowNotification(message.GetPayload<GameNotification>());
                 break;
-            }
+
             case MessageType.Warning:
                 ui.ShowWarning(message.GetPayload<string>());
                 break;
-            case MessageType.GameResult:
-            {
-                ui.ShowGameResult(message.GetPayload<GameResult>());
-                break;
-            }
 
             default:
                 throw new InvalidDataException($"Unexpected message type: {message.Type}");
