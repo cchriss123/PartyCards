@@ -53,4 +53,10 @@ public sealed class NetworkPlayer(NetworkConnection connection)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.GameNotification, notification));
     }
+    
+    public Task SendGameResultAsync(GameResult result)
+    {
+        return connection.SendAsync(
+            NetworkMessage.Create(MessageType.GameResult, result));
+    }
 }

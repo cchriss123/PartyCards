@@ -65,6 +65,11 @@ public sealed class GameClient(string host, int port, IGameUi ui)
             case MessageType.Warning:
                 ui.ShowWarning(message.GetPayload<string>());
                 break;
+            case MessageType.GameResult:
+            {
+                ui.ShowGameResult(message.GetPayload<GameResult>());
+                break;
+            }
 
             default:
                 throw new InvalidDataException($"Unexpected message type: {message.Type}");

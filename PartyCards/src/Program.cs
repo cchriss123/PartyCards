@@ -23,35 +23,36 @@ public static class Program
         if (humanCount == 0)
         {
             var bots = await GameLobby.CreatePlayersAsync(botCount, []);
-            var summary = await RunGameAsync(bots, ui);
+            var result = await RunGameAsync(bots);
 
-            ui.ShowNotification(summary);
+            ui.ShowGameResult(result);
             return;
         }
 
         var client = new GameClient("localhost", Port, ui);
 
-        await Task.WhenAll(RunServerAsync(botCount, humanCount, ui), client.RunAsync());
+        await Task.WhenAll(
+            RunServerAsync(botCount, humanCount),
+            client.RunAsync());
     }
 
-    private static async Task RunServerAsync(
-        int botCount, int humanCount, IGameUi ui)
+    private static async Task RunServerAsync(int botCount, int humanCount)
     {
         using var server = new GameServer(Port);
 
         var connections = await server.AcceptConnectionsAsync(humanCount);
         var players = await GameLobby.CreatePlayersAsync(botCount, connections);
 
-        var summary = await RunGameAsync(players, ui);
+        var result = await RunGameAsync(players);
 
         var tasks = players.Select(player =>
-            player.Interaction.NotifyAsync(summary));
+            player.Interaction.ShowGameResultAsync(result));
 
         await Task.WhenAll(tasks);
     }
 
-    private static async Task<GameNotification> RunGameAsync(
-        IReadOnlyList<Player> players, IGameUi ui)
+    private static async Task<GameResult> RunGameAsync(
+        IReadOnlyList<Player> players)
     {
         var state = new GameState(players, StandardDeckLoader.Load());
         var ruleSet = new StandardRuleSet();
@@ -59,6 +60,9 @@ public static class Program
 
         await engine.RunAsync();
 
-        return ui.CreateGameSummary(state, ruleSet.GetScore);
+        var scores = players.Select(player =>
+            new PlayerScore(player.Name, ruleSet.GetScore(player)));
+
+        return new GameResult(state.RoundNumber, [.. scores]);
     }
 }

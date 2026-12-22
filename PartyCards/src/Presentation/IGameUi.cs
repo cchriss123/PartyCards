@@ -9,6 +9,6 @@ public interface IGameUi
     Task<string> EnterTextAsync(TextRequest request);
     void ShowWarning(string message);
     void ShowNotification(GameNotification notification);
-    GameNotification CreateGameSummary(GameState state, Func<Player, int> getScore);
+    void ShowGameResult(GameResult result);
 
 }

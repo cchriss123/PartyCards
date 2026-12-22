@@ -30,7 +30,8 @@ public class DrawCardsPhaseTests
             {
                 playerNotifications.Add(notification);
                 return Task.CompletedTask;
-            }));
+            },
+            _ => Task.CompletedTask));
 
         var judge = new Player(1, "Sam", new PlayerInteraction(
             ChooseFirst,
@@ -39,7 +40,8 @@ public class DrawCardsPhaseTests
             {
                 judgeNotifications.Add(notification);
                 return Task.CompletedTask;
-            }));
+            },
+            _ => Task.CompletedTask));
 
         player.AddCardToHand(red);
 
