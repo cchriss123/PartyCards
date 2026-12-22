@@ -4,7 +4,6 @@ using PartyCards.Loading;
 using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Presentation;
-using PartyCards.Rules;
 using PartyCards.Rules.Standard;
 using PartyCards.Startup;
 
@@ -14,78 +13,52 @@ public static class Program
 {
     private const int Port = 2048;
 
-    public static Task Main()
+    public static async Task Main()
     {
         int botCount = 3;
         int humanCount = 1;
 
-        if (humanCount == 0) 
-            return RunGameAsync(botCount, []);
+        IGameUi ui = new ConsoleUi();
 
-        var client = new GameClient("localhost", Port, new ConsoleUi());
+        if (humanCount == 0)
+        {
+            var bots = await GameLobby.CreatePlayersAsync(botCount, []);
+            var summary = await RunGameAsync(bots, ui);
 
+            ui.ShowNotification(summary);
+            return;
+        }
 
-        return Task.WhenAll(
-            RunServerAsync(botCount, humanCount),
-            client.RunAsync());
+        var client = new GameClient("localhost", Port, ui);
+
+        await Task.WhenAll(RunServerAsync(botCount, humanCount, ui), client.RunAsync());
     }
 
-    private static async Task RunServerAsync(int botCount, int humanCount)
+    private static async Task RunServerAsync(
+        int botCount, int humanCount, IGameUi ui)
     {
         using var server = new GameServer(Port);
 
         var connections = await server.AcceptConnectionsAsync(humanCount);
-
-        await RunGameAsync(botCount, connections);
-    }
-
-    private static async Task RunGameAsync(int botCount, IReadOnlyList<NetworkConnection> connections)
-    {
-
         var players = await GameLobby.CreatePlayersAsync(botCount, connections);
 
-        var decks = CreateDecks();
-        var state = new GameState(players, decks);
+        var summary = await RunGameAsync(players, ui);
+
+        var tasks = players.Select(player =>
+            player.Interaction.NotifyAsync(summary));
+
+        await Task.WhenAll(tasks);
+    }
+
+    private static async Task<GameNotification> RunGameAsync(
+        IReadOnlyList<Player> players, IGameUi ui)
+    {
+        var state = new GameState(players, StandardDeckLoader.Load());
         var ruleSet = new StandardRuleSet();
         var engine = new GameEngine(ruleSet, state);
 
         await engine.RunAsync();
 
-        var scoreboard = string.Join(
-            Environment.NewLine,
-            players.Select(player =>
-                $"{player.Name}: {player.AwardedCards.Count} points"));
-
-        var message = $"Game finished after {state.RoundNumber} rounds."
-                      + Environment.NewLine + scoreboard;
-
-        if (connections.Count == 0)
-        {
-            Console.WriteLine(message);
-            return;
-        }
-
-        var notification = new GameNotification(message, []);
-
-        var tasks = players.Select(player =>
-            player.Interaction.NotifyAsync(notification));
-
-        await Task.WhenAll(tasks);
+        return ui.CreateGameSummary(state, ruleSet.GetScore);
     }
-
-    private static Dictionary<CardType, Deck> CreateDecks()
-    {
-        var cardsPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Cards");
-
-        return new Dictionary<CardType, Deck>
-        {
-            [CardType.Red] = CardLoader.Load(
-                Path.Combine(cardsPath, "redApples.txt"), CardType.Red),
-
-            [CardType.Green] = CardLoader.Load(
-                Path.Combine(cardsPath, "greenApples.txt"), CardType.Green)
-        };
-    }
-    
-
 }

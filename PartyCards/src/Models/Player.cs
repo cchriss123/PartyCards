@@ -6,8 +6,6 @@ public sealed class Player(int id, string name, PlayerInteraction interaction)
 {
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
-
-    public int Id { get; } = id;
     public string Name { get; } = name;
 
     public PlayerInteraction Interaction { get; } = interaction;
@@ -20,9 +18,10 @@ public sealed class Player(int id, string name, PlayerInteraction interaction)
         _hand.Add(card);
     }
 
-    public bool RemoveCardFromHand(Card card)
+    public void RemoveCardFromHand(Card card)
     {
-        return _hand.Remove(card);
+        if (!_hand.Remove(card))
+            throw new InvalidOperationException("Card not found in player's hand.");
     }
 
     public void AwardCard(Card card)

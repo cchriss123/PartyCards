@@ -26,5 +26,14 @@ public sealed class StandardRuleSet(
 
     public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, handSize);
 
-    public bool IsGameOver(GameState state) => StandardWinCondition.IsGameOver(state);
+    public int GetScore(Player player)
+    {
+        return player.AwardedCards.Count;
+    }
+
+    public bool IsGameOver(GameState state)
+    {
+        return StandardWinCondition.IsGameOver(state, GetScore);
+    }
+
 }

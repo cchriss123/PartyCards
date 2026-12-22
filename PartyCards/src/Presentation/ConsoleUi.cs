@@ -94,4 +94,19 @@ public sealed class ConsoleUi : IGameUi
         _lastNotificationCards = FormatContextCards(notification.ContextCards);
         Console.Write(_lastNotificationCards);
     }
+    
+    public GameNotification CreateGameSummary(
+        GameState state, Func<Player, int> getScore)
+    {
+        var scores = state.Players.Select(player =>
+            $"{player.Name}: {getScore(player)} points");
+
+        var message = $"""
+                       Game finished after {state.RoundNumber} rounds.
+                       {string.Join(Environment.NewLine, scores)}
+                       """;
+
+        return new GameNotification(message, []);
+    }
+    
 }

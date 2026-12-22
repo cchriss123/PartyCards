@@ -1,10 +1,10 @@
 using PartyCards.Models;
-
 namespace PartyCards.Rules.Standard;
 
 public static class StandardWinCondition
 {
-    public static bool IsGameOver(GameState state)
+    public static bool IsGameOver(
+        GameState state, Func<Player, int> getScore)
     {
         var requiredScore = state.Players.Count switch
         {
@@ -13,9 +13,10 @@ public static class StandardWinCondition
             6 => 6,
             7 => 5,
             >= 8 => 4,
-            _ => throw new InvalidOperationException("At least four players are required.")
+            _ => throw new InvalidOperationException(
+                "At least four players are required.")
         };
 
-        return state.Players.Any(player => player.AwardedCards.Count >= requiredScore);
+        return state.Players.Any(player => getScore(player) >= requiredScore);
     }
 }
