@@ -9,5 +9,5 @@ public interface IGameUi
     void ShowWarning(string message);
     void ShowNotification(GameNotification notification);
     void ShowGameResult(GameResult result);
-
+    void SetStatus(string? message);
 }

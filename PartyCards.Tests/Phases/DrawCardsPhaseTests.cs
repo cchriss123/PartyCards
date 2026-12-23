@@ -11,94 +11,103 @@ public class DrawCardsPhaseTests
     public async Task Rule06And08_PlayersReceiveCorrectCardsAndNotifications()
     {
         var green = new Card("Dangerous", CardType.Green);
-        var red = new Card("Slasher films", CardType.Red);
+        var firstRed = new Card("Slasher films", CardType.Red);
+        var secondRed = new Card("Fire", CardType.Red);
 
-        var judgeNotifications = new List<GameNotification>();
-        var playerNotifications = new List<GameNotification>();
-        var contexts = new List<Card[]>();
+        var chrisLog = new InteractionLog();
+        var alexLog = new InteractionLog();
+        var judgeLog = new InteractionLog();
 
-        Task<int> ChooseFirst(SelectionRequest request)
-        {
-            contexts.Add([.. request.ContextCards]);
-            return Task.FromResult(0);
-        }
+        var chris = new Player(0, "Chris", chrisLog.CreateInteraction());
+        var alex = new Player(1, "Alex", alexLog.CreateInteraction());
+        var judge = new Player(2, "Sam", judgeLog.CreateInteraction());
 
-        var player = new Player(0, "Chris", new PlayerInteraction(
-            ChooseFirst,
-            _ => throw new InvalidOperationException(),
-            notification =>
-            {
-                playerNotifications.Add(notification);
-                return Task.CompletedTask;
-            },
-            _ => Task.CompletedTask));
-
-        var judge = new Player(1, "Sam", new PlayerInteraction(
-            ChooseFirst,
-            _ => throw new InvalidOperationException(),
-            notification =>
-            {
-                judgeNotifications.Add(notification);
-                return Task.CompletedTask;
-            },
-            _ => Task.CompletedTask));
-
-        player.AddCardToHand(red);
+        chris.AddCardToHand(firstRed);
+        alex.AddCardToHand(secondRed);
 
         var decks = new Dictionary<CardType, Deck>
         {
             [CardType.Green] = new Deck([green])
         };
 
-        var state = new GameState([player, judge], decks)
-        {
-            JudgeIndex = 1
-        };
-
+        var state = new GameState([chris, alex, judge], decks) { JudgeIndex = 2 };
         var phases = new StandardRuleSet().Phases;
 
+        // The judge sees the green card before anyone submits.
         await phases.OfType<DrawCardsPhase>().Single().ExecuteAsync(state);
 
-        var reveal = Assert.Single(judgeNotifications);
-
+        var reveal = Assert.Single(judgeLog.Notifications);
         Assert.Same(green, Assert.Single(reveal.ContextCards));
-        Assert.Empty(playerNotifications);
-        Assert.Empty(contexts);
+        Assert.Contains("Waiting for players to submit", Assert.Single(judgeLog.Statuses));
+        Assert.Empty(judgeLog.Selections);
+
+        var playerLogs = new[] { chrisLog, alexLog };
+        foreach (var log in playerLogs)
+        {
+            Assert.Empty(log.Selections);
+            Assert.Empty(log.Notifications);
+            Assert.Empty(log.Statuses);
+        }
 
         await phases.OfType<SubmitCardsPhase>().Single().ExecuteAsync(state);
 
-        var waiting = Assert.Single(playerNotifications);
-        Assert.Contains("Waiting for other players", waiting.Message);
-        Assert.Empty(waiting.ContextCards);
-        Assert.Single(judgeNotifications);
+        Assert.Empty(judgeLog.Selections);
+        Assert.Same(firstRed, Assert.Single(Assert.Single(chrisLog.Selections).CardOptions));
+        Assert.Same(secondRed, Assert.Single(Assert.Single(alexLog.Selections).CardOptions));
+
+        foreach (var log in playerLogs)
+        {
+            var selection = Assert.Single(log.Selections);
+            Assert.Same(green, Assert.Single(selection.ContextCards));
+            Assert.Contains("Waiting for other players", Assert.Single(log.Statuses));
+            Assert.Empty(log.Notifications);
+        }
 
         await phases.OfType<ShuffleSubmissionsPhase>().Single().ExecuteAsync(state);
+
+        // Capture the order before the winner phase clears the submissions.
+        var shuffled = state.Submissions.ToArray();
+        Assert.Equal(2, shuffled.Length);
+        Assert.Contains(shuffled, submission => submission.Card == firstRed);
+        Assert.Contains(shuffled, submission => submission.Card == secondRed);
+
         await phases.OfType<SelectWinnerPhase>().Single().ExecuteAsync(state);
 
-        Assert.Equal(2, contexts.Count);
-        Assert.All(contexts, cards => Assert.Same(green, Assert.Single(cards)));
-        Assert.Same(green, Assert.Single(player.AwardedCards));
+        var judgeSelection = Assert.Single(judgeLog.Selections);
+        var cards = shuffled.Select(submission => submission.Card).ToArray();
+        Assert.Equal(cards, judgeSelection.CardOptions);
+        Assert.Same(green, Assert.Single(judgeSelection.ContextCards));
+        Assert.Single(judgeLog.Statuses);
 
-        Assert.Equal(3, playerNotifications.Count);
-        Assert.Equal(2, judgeNotifications.Count);
+        // The judge always chooses index zero, regardless of the shuffle.
+        var winner = shuffled[0];
+        Assert.Same(green, Assert.Single(winner.Player.AwardedCards));
+        Assert.Empty(shuffled[1].Player.AwardedCards);
 
-        var submissions = playerNotifications[1];
+        Assert.Equal(2, judgeLog.Notifications.Count);
+        var announcement = judgeLog.Notifications[1];
+        Assert.Contains(winner.Player.Name, announcement.Message);
+        Assert.Same(winner.Card, Assert.Single(announcement.ContextCards));
 
-        Assert.Contains("Waiting for the judge", submissions.Message);
-        Assert.Same(red, Assert.Single(submissions.ContextCards));
+        foreach (var log in playerLogs)
+        {
+            Assert.Single(log.Selections);
+            Assert.Equal(2, log.Statuses.Count);
+            Assert.Contains("Waiting for the judge", log.Statuses[1]);
 
-        var result = playerNotifications[2];
-
-        Assert.Same(red, Assert.Single(result.ContextCards));
-        Assert.Contains(player.Name, result.Message);
-        Assert.Equal(result, judgeNotifications[1]);
+            Assert.Equal(2, log.Notifications.Count);
+            var submissions = log.Notifications[0];
+            Assert.Equal(cards, submissions.ContextCards);
+            Assert.DoesNotContain("Waiting", submissions.Message);
+            Assert.Equal(announcement.Message, log.Notifications[1].Message);
+            Assert.Same(winner.Card, Assert.Single(log.Notifications[1].ContextCards));
+        }
     }
 
     [Fact]
     public async Task DrawWithoutCallback_DoesNotRequireAJudge()
     {
         var green = new Card("Dangerous", CardType.Green);
-
         var decks = new Dictionary<CardType, Deck>
         {
             [CardType.Green] = new Deck([green])
@@ -109,5 +118,36 @@ public class DrawCardsPhaseTests
         await new DrawCardsPhase(CardType.Green, 1).ExecuteAsync(state);
 
         Assert.Same(green, Assert.Single(state.ActiveCards));
+    }
+
+    private sealed class InteractionLog
+    {
+        public List<SelectionRequest> Selections { get; } = [];
+        public List<GameNotification> Notifications { get; } = [];
+        public List<string> Statuses { get; } = [];
+
+        public PlayerInteraction CreateInteraction()
+        {
+            return new PlayerInteraction(
+                SelectIndexAsync: request =>
+                {
+                    // The hand and active cards change as the round progresses.
+                    Selections.Add(new SelectionRequest(
+                        request.Prompt, [.. request.CardOptions], [.. request.ContextCards]));
+                    return Task.FromResult(0);
+                },
+                EnterTextAsync: _ => throw new InvalidOperationException("Unexpected text request."),
+                NotifyAsync: notification =>
+                {
+                    Notifications.Add(notification);
+                    return Task.CompletedTask;
+                },
+                ShowGameResultAsync: _ => throw new InvalidOperationException("Unexpected final result."),
+                SetStatusAsync: message =>
+                {
+                    Statuses.Add(message);
+                    return Task.CompletedTask;
+                });
+        }
     }
 }

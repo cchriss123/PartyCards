@@ -1,37 +1,81 @@
 using System.Net;
 using System.Net.Sockets;
-using PartyCards.Models;
+using PartyCards.Interactions;
 using PartyCards.Networking;
+using PartyCards.Networking.Protocol;
+using PartyCards.Presentation;
 
 namespace PartyCards.Tests.Networking;
 
-public class NetworkConnectionTests
+public class GameClientStatusTests
 {
     [Fact]
-    public async Task Connection_CanSendAndReceiveCard()
+    public async Task StatusIsReplacedAndClearedBeforeNotificationsWarningsAndResults()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
 
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var ui = new RecordingUi();
+        var client = new GameClient("127.0.0.1", port, ui);
+        var timeout = TimeSpan.FromSeconds(5);
+        var clientTask = client.RunAsync();
 
-        using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, port);
+        using var socket = await listener.AcceptTcpClientAsync().WaitAsync(timeout);
+        using var connection = new NetworkConnection(socket);
 
-        using var serverClient = await listener.AcceptTcpClientAsync();
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "First"));
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "Second"));
+        await connection.SendAsync(NetworkMessage.Create(
+            MessageType.GameNotification, new GameNotification("Cards played", [])));
 
-        using var clientConnection = new NetworkConnection(client);
-        using var serverConnection = new NetworkConnection(serverClient);
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "Third"));
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Warning, "Warning"));
 
-        var card = new Card("Banana", CardType.Red);
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "Fourth"));
+        await connection.SendAsync(NetworkMessage.Create(MessageType.GameResult, new GameResult(1, [])));
 
-        await clientConnection.SendAsync(card);
+        await clientTask.WaitAsync(timeout);
 
-        var receivedCard = await serverConnection
-            .ReceiveAsync<Card>()
-            .WaitAsync(TimeSpan.FromSeconds(5));
+        var expected = new[] { "First", "Second", "Cards played", "Third", "Warning", "Fourth", "Result" };
+        Assert.Equal(expected, ui.Events);
+        Assert.Null(ui.Status);
+    }
 
-        Assert.Equal(card.Text, receivedCard.Text);
-        Assert.Equal(card.Type, receivedCard.Type);
+    private sealed class RecordingUi : IGameUi
+    {
+        public string? Status { get; private set; }
+        public List<string> Events { get; } = [];
+
+        public void SetStatus(string? message)
+        {
+            Status = message;
+            if (message is not null)
+                Events.Add(message);
+        }
+
+        public void ShowNotification(GameNotification notification)
+        {
+            Assert.Null(Status);
+            Events.Add(notification.Message);
+        }
+
+        public void ShowWarning(string message)
+        {
+            Assert.Null(Status);
+            Events.Add(message);
+        }
+
+        public void ShowGameResult(GameResult result)
+        {
+            Assert.Null(Status);
+            Events.Add("Result");
+        }
+
+        public Task<int> SelectIndexAsync(SelectionRequest request) =>
+            throw new InvalidOperationException("Unexpected selection request.");
+
+        public Task<string> EnterTextAsync(TextRequest request) =>
+            throw new InvalidOperationException("Unexpected text request.");
     }
 }

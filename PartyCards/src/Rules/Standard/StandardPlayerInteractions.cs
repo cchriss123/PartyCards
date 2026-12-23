@@ -5,13 +5,13 @@ namespace PartyCards.Rules.Standard;
 
 public static class StandardPlayerInteractions
 {
-    public static Task NotifyJudgeAsync(GameState state)
+    public static async Task NotifyJudgeAsync(GameState state)
     {
-        var notification = new GameNotification(
-            "You are the judge. Waiting for submissions...",
-            [.. state.ActiveCards]);
+        var interaction = state.Judge.Interaction;
+        var reveal = new GameNotification("You are the judge.", [.. state.ActiveCards]);
 
-        return state.Judge.Interaction.NotifyAsync(notification);
+        await interaction.NotifyAsync(reveal);
+        await interaction.SetStatusAsync("Waiting for players to submit...");
     }
 
     public static async Task<CardSubmission> SelectCardAsync(Player player, GameState state)
@@ -23,8 +23,7 @@ public static class StandardPlayerInteractions
 
         var index = await player.Interaction.SelectIndexAsync(request);
 
-        await player.Interaction.NotifyAsync(new GameNotification(
-            "Card selected. Waiting for other players to submit...", []));
+        await player.Interaction.SetStatusAsync("Waiting for other players to submit...");
 
         return new CardSubmission(player, player.Hand[index]);
     }
@@ -35,12 +34,15 @@ public static class StandardPlayerInteractions
             .Select(submission => submission.Card)
             .ToArray();
 
-        var notification = new GameNotification(
-            "All cards are in. Waiting for the judge to select a winner...", cards);
+        var notification = new GameNotification("The following cards were played:", cards);
 
         var tasks = state.Players
             .Where(player => player != state.Judge)
-            .Select(player => player.Interaction.NotifyAsync(notification));
+            .Select(async player =>
+            {
+                await player.Interaction.NotifyAsync(notification);
+                await player.Interaction.SetStatusAsync("Waiting for the judge to select a winner...");
+            });
 
         await Task.WhenAll(tasks);
 

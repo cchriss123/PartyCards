@@ -29,8 +29,9 @@ public static class GameLobby
         var interaction = new PlayerInteraction(
             SelectIndexAsync: _ => Task.FromResult(0),
             EnterTextAsync: _ => Task.FromResult("Example text"),
-            _ => Task.CompletedTask,
-            _ => Task.CompletedTask);
+            NotifyAsync: _ => Task.CompletedTask,
+            ShowGameResultAsync: _ => Task.CompletedTask,
+            SetStatusAsync: _ => Task.CompletedTask);
 
         return new Player(id, $"Bot {id + 1}", interaction);
     }
@@ -43,9 +44,12 @@ public static class GameLobby
             networkPlayer.SelectIndexAsync,
             networkPlayer.EnterTextAsync,
             networkPlayer.SendNotificationAsync,
-            networkPlayer.SendGameResultAsync);
+            networkPlayer.SendGameResultAsync,
+            networkPlayer.SendStatusAsync);
 
         var name = await interaction.EnterTextAsync(new TextRequest("Enter your name:", []));
+
+        await interaction.SetStatusAsync("Waiting for other players to register...");
 
         return new Player(id, name, interaction);
     }

@@ -1,13 +1,42 @@
 using System.Text;
 using PartyCards.Interactions;
 using PartyCards.Models;
-using SelectionRequest = PartyCards.Interactions.SelectionRequest;
 
 namespace PartyCards.Presentation;
 
 public sealed class ConsoleUi : IGameUi
 {
     private string _lastNotificationCards = string.Empty;
+    private bool _statusVisible;
+
+    public void SetStatus(string? message)
+    {
+        if (_statusVisible)
+        {
+            Console.Write("\r\u001b[2K");
+            _statusVisible = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        if (Console.IsOutputRedirected || Environment.GetEnvironmentVariable("TERM") == "dumb")
+        {
+            Console.WriteLine(message);
+            return;
+        }
+
+        // Leave the last column unused to prevent the terminal from wrapping.
+        int width = Console.WindowWidth - 1;
+        if (width < 1)
+        {
+            Console.WriteLine(message);
+            return;
+        }
+
+        Console.Write(message.Length > width ? message[..width] : message);
+        _statusVisible = true;
+    }
 
     public Task<int> SelectIndexAsync(SelectionRequest request)
     {
@@ -20,7 +49,7 @@ public sealed class ConsoleUi : IGameUi
         Console.WriteLine(request.Prompt);
         Console.WriteLine();
         Console.Write(FormatCardOptions(request.CardOptions));
-        
+
         while (true)
         {
             if (int.TryParse(Console.ReadLine(), out int choice)
@@ -50,7 +79,7 @@ public sealed class ConsoleUi : IGameUi
             Console.WriteLine("Please enter some text.");
         }
     }
-    
+
     private static string FormatContextCards(IReadOnlyList<Card> cards)
     {
         if (cards.Count == 0)
@@ -69,7 +98,7 @@ public sealed class ConsoleUi : IGameUi
 
         return builder.ToString();
     }
-    
+
     private static string FormatCardOptions(IReadOnlyList<Card> cards)
     {
         var builder = new StringBuilder();
@@ -81,12 +110,27 @@ public sealed class ConsoleUi : IGameUi
 
         return builder.ToString();
     }
-    
+
+    public void ShowGameResult(GameResult result)
+    {
+        Console.WriteLine($"""
+
+            ========================================
+            Game finished after {result.RoundCount} rounds.
+            ========================================
+            """);
+
+        foreach (var score in result.Scores)
+        {
+            Console.WriteLine($"{score.Name}: {score.Score} points");
+        }
+    }
+
     public void ShowWarning(string message)
     {
         Console.WriteLine($"Warning: {message}");
     }
-    
+
     public void ShowNotification(GameNotification notification)
     {
         Console.WriteLine();
@@ -94,18 +138,4 @@ public sealed class ConsoleUi : IGameUi
         _lastNotificationCards = FormatContextCards(notification.ContextCards);
         Console.Write(_lastNotificationCards);
     }
-    
-    public void ShowGameResult(GameResult result)
-    {
-        Console.WriteLine();
-        Console.WriteLine("========================================");
-        Console.WriteLine($"Game finished after {result.RoundCount} rounds.");
-        Console.WriteLine("========================================");
-
-        foreach (var score in result.Scores)
-        {
-            Console.WriteLine($"{score.Name}: {score.Score} points");
-        }
-    }
-    
 }

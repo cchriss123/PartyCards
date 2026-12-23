@@ -37,7 +37,7 @@ public sealed class NetworkPlayer(NetworkConnection connection)
 
         return text;
     }
-    
+
     private async Task<T> ReceiveResponseAsync<T>(MessageType expectedType)
     {
         var response = await connection.ReceiveAsync<NetworkMessage>();
@@ -48,15 +48,19 @@ public sealed class NetworkPlayer(NetworkConnection connection)
 
         return response.GetPayload<T>();
     }
-    
+
+    public Task SendStatusAsync(string message)
+    {
+        return connection.SendAsync(NetworkMessage.Create(MessageType.Status, message));
+    }
+
+    public Task SendGameResultAsync(GameResult result)
+    {
+        return connection.SendAsync(NetworkMessage.Create(MessageType.GameResult, result));
+    }
+
     public Task SendNotificationAsync(GameNotification notification)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.GameNotification, notification));
-    }
-    
-    public Task SendGameResultAsync(GameResult result)
-    {
-        return connection.SendAsync(
-            NetworkMessage.Create(MessageType.GameResult, result));
     }
 }

@@ -15,17 +15,32 @@ public sealed class GameClient(string host, int port, IGameUi ui)
 
         using var connection = new NetworkConnection(client);
 
-        while (true)
+        try
         {
-            var message = await connection.ReceiveAsync<NetworkMessage>();
-
-            if (message.Type == MessageType.GameResult)
+            while (true)
             {
-                ui.ShowGameResult(message.GetPayload<GameResult>());
-                return;
-            }
+                var message = await connection.ReceiveAsync<NetworkMessage>();
 
-            await HandleMessageAsync(message, connection);
+                if (message.Type == MessageType.Status)
+                {
+                    ui.SetStatus(message.GetPayload<string>());
+                    continue;
+                }
+
+                ui.SetStatus(null);
+
+                if (message.Type == MessageType.GameResult)
+                {
+                    ui.ShowGameResult(message.GetPayload<GameResult>());
+                    return;
+                }
+
+                await HandleMessageAsync(message, connection);
+            }
+        }
+        finally
+        {
+            ui.SetStatus(null);
         }
     }
 
