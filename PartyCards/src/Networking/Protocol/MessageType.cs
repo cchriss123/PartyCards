@@ -11,7 +11,6 @@ public enum MessageType
     SelectionResponse,
     TextRequest,
     TextResponse,
-    JoinRequest,
     GameResult,
     Status
 }

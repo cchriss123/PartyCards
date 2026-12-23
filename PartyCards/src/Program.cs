@@ -75,9 +75,10 @@ public static class Program
         var serverTask = RunServerAsync(server, botCount, humanCount);
         var clientTask = hostClient.RunAsync();
 
-        // Surface a failure immediately so disposal can release the other side.
-        var first = await Task.WhenAny(serverTask, clientTask);
-        await first;
+        // Inner await waits for either task, outer await throws if it failed.
+        await await Task.WhenAny(serverTask, clientTask);
+
+        // If successful, wait for the remaining task.
         await Task.WhenAll(serverTask, clientTask);
     }
 
