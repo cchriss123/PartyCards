@@ -7,21 +7,30 @@ namespace PartyCards.Startup;
 public static class GameLobby
 {
     public static async Task<IReadOnlyList<Player>> CreatePlayersAsync(
-        int botCount,
-        IReadOnlyList<NetworkConnection> connections)
+        GameServer server, int botCount, int humanCount)
     {
-        var tasks = connections.Select((connection, id) =>
-            CreateNetworkPlayerAsync(id, connection));
+        var registrations = new List<Task<Player>>();
 
-        var networkPlayers = await Task.WhenAll(tasks);
-        var players = networkPlayers.ToList();
-
-        for (int i = 0; i < botCount; i++)
+        for (int id = 0; id < humanCount; id++)
         {
-            players.Add(CreateBot(players.Count));
+            var connection = await server.AcceptConnectionAsync();
+
+            // Let this player enter a name while we accept the next connection.
+            registrations.Add(CreateNetworkPlayerAsync(id, connection));
         }
 
+        server.StopAcceptingConnections();
+
+        var networkPlayers = await Task.WhenAll(registrations);
+        var players = networkPlayers.ToList();
+        players.AddRange(CreateBots(botCount, players.Count));
+
         return players;
+    }
+
+    public static IReadOnlyList<Player> CreateBots(int botCount, int firstId = 0)
+    {
+        return Enumerable.Range(firstId, botCount).Select(CreateBot).ToList();
     }
 
     private static Player CreateBot(int id)

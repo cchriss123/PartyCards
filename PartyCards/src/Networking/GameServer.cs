@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using PartyCards.Networking.Protocol;
 
 namespace PartyCards.Networking;
 
@@ -10,29 +9,25 @@ public sealed class GameServer(int port, bool allowOtherDevices = false) : IDisp
     private readonly TcpListener _listener = new(
         allowOtherDevices ? IPAddress.Any : IPAddress.Loopback, port);
 
+    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
     public void Start()
     {
         _listener.Start();
     }
 
-    public async Task<IReadOnlyList<NetworkConnection>> AcceptConnectionsAsync(int expectedClients)
+    public async Task<NetworkConnection> AcceptConnectionAsync()
     {
-        while (_connections.Count < expectedClients)
-        {
-            var client = await _listener.AcceptTcpClientAsync();
-            _connections.Add(new NetworkConnection(client));
+        var client = await _listener.AcceptTcpClientAsync();
+        var connection = new NetworkConnection(client);
+        _connections.Add(connection);
 
-            if (_connections.Count < expectedClients)
-            {
-                var text = $"Connected: {_connections.Count}/{expectedClients}. Waiting for players...";
-                var status = NetworkMessage.Create(MessageType.Status, text);
-                await Task.WhenAll(_connections.Select(connection => connection.SendAsync(status)));
-            }
-        }
+        return connection;
+    }
 
-        // All seats are taken. Keep the existing connections open for the game.
+    public void StopAcceptingConnections()
+    {
         _listener.Stop();
-        return _connections.AsReadOnly();
     }
 
     public void Dispose()

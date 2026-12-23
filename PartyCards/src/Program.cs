@@ -83,7 +83,7 @@ public static class Program
 
     private static async Task RunBotGameAsync(int botCount, IGameUi ui)
     {
-        var bots = await GameLobby.CreatePlayersAsync(botCount, []);
+        var bots = GameLobby.CreateBots(botCount);
         var result = await RunGameAsync(bots);
 
         ui.ShowGameResult(result);
@@ -91,8 +91,7 @@ public static class Program
 
     private static async Task RunServerAsync(GameServer server, int botCount, int humanCount)
     {
-        var connections = await server.AcceptConnectionsAsync(humanCount);
-        var players = await GameLobby.CreatePlayersAsync(botCount, connections);
+        var players = await GameLobby.CreatePlayersAsync(server, botCount, humanCount);
         var result = await RunGameAsync(players);
 
         await SendResultsAsync(players, result);
@@ -122,5 +121,3 @@ public static class Program
         return Task.WhenAll(tasks);
     }
 }
-
-
