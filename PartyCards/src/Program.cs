@@ -55,10 +55,10 @@ public static class Program
                 ui.ShowWarning($"Port {Port} is already in use. Try joining the existing game.");
             }
             catch (Exception error) when (error is IOException or SocketException
-                                         or TimeoutException or JsonException
-                                         or InvalidDataException)
+                                              or TimeoutException or JsonException
+                                              or InvalidDataException)
             {
-                ui.ShowWarning(error.Message);
+                ui.ShowWarning($"{error.Message} Returning to the main menu...");
             }
         }
     }
