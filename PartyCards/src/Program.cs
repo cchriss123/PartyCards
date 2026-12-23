@@ -23,20 +23,20 @@ public static class Program
         {
             try
             {
-                switch (ConsoleMenu.ChooseMode())
+                switch (StartupMenu.ChooseMode())
                 {
                     case StartupMode.Host:
                         await RunHostAsync(ui);
                         break;
 
                     case StartupMode.Join:
-                        var address = ConsoleMenu.ReadHostAddress();
+                        var address = StartupMenu.ReadHostAddress();
                         var guest = new GameClient(address, Port, ui);
                         await guest.RunAsync();
                         break;
 
                     case StartupMode.Simulate:
-                        var botCount = ConsoleMenu.ReadBotCount(humanCount: 0);
+                        var botCount = StartupMenu.ReadBotCount(humanCount: 0);
                         await RunBotGameAsync(botCount, ui);
                         break;
 
@@ -44,7 +44,7 @@ public static class Program
                         return;
                 }
 
-                ConsoleMenu.WaitForReturn();
+                StartupMenu.WaitForReturn();
             }
             catch (OperationCanceledException)
             {
@@ -65,8 +65,8 @@ public static class Program
 
     private static async Task RunHostAsync(IGameUi ui)
     {
-        int humanCount = ConsoleMenu.ReadHumanCount();
-        int botCount = ConsoleMenu.ReadBotCount(humanCount);
+        int humanCount = StartupMenu.ReadHumanCount();
+        int botCount = StartupMenu.ReadBotCount(humanCount);
 
         using var server = new GameServer(Port, allowOtherDevices: humanCount > 1);
         server.Start();
@@ -122,3 +122,9 @@ public static class Program
         return Task.WhenAll(tasks);
     }
 }
+
+//TODO
+// Implement other game variants
+// Code review – Review the entire codebase, simplify where appropriate, remove unused code, improve naming and comments.
+// Automated testing – Cover requirements 1–15.
+// README – Build, run and testing instructions.

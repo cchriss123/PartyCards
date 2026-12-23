@@ -8,7 +8,7 @@ public enum StartupMode
     Exit = 4
 }
 
-public static class ConsoleMenu
+public static class StartupMenu
 {
     public static StartupMode ChooseMode()
     {
