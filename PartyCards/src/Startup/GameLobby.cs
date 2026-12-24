@@ -30,12 +30,11 @@ public static class GameLobby
 
     public static IReadOnlyList<Player> CreateBots(int botCount, int firstId = 0)
     {
-        return Enumerable.Range(firstId, botCount).Select(CreateBot).ToList();
-    }
-
-    private static Player CreateBot(int id)
-    {
-        return new Player(id, $"Bot {id + 1}", new BotInteraction());
+        return
+        [
+            ..Enumerable.Range(firstId, botCount)
+                .Select(id => new Player(id, $"Bot {id + 1}", new BotInteraction()))
+        ];
     }
 
     private static async Task<Player> CreateNetworkPlayerAsync(
