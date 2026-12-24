@@ -3,7 +3,7 @@ using PartyCards.Networking.Protocol;
 
 namespace PartyCards.Networking;
 
-public sealed class NetworkPlayer(NetworkConnection connection)
+public sealed class NetworkInteraction(NetworkConnection connection) : IPlayerInteraction
 {
     public async Task<int> SelectIndexAsync(SelectionRequest request)
     {
@@ -49,17 +49,17 @@ public sealed class NetworkPlayer(NetworkConnection connection)
         return response.GetPayload<T>();
     }
 
-    public Task SendStatusAsync(string message)
+    public Task SetStatusAsync(string message)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.Status, message));
     }
 
-    public Task SendGameResultAsync(GameResult result)
+    public Task ShowGameResultAsync(GameResult result)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.GameResult, result));
     }
 
-    public Task SendNotificationAsync(GameNotification notification)
+    public Task NotifyAsync(GameNotification notification)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.GameNotification, notification));
     }

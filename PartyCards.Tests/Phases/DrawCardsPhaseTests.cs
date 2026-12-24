@@ -18,9 +18,9 @@ public class DrawCardsPhaseTests
         var alexLog = new InteractionLog();
         var judgeLog = new InteractionLog();
 
-        var chris = new Player(0, "Chris", chrisLog.CreateInteraction());
-        var alex = new Player(1, "Alex", alexLog.CreateInteraction());
-        var judge = new Player(2, "Sam", judgeLog.CreateInteraction());
+        var chris = new Player(0, "Chris", chrisLog);
+        var alex = new Player(1, "Alex", alexLog);
+        var judge = new Player(2, "Sam", judgeLog);
 
         chris.AddCardToHand(firstRed);
         alex.AddCardToHand(secondRed);
@@ -120,34 +120,37 @@ public class DrawCardsPhaseTests
         Assert.Same(green, Assert.Single(state.ActiveCards));
     }
 
-    private sealed class InteractionLog
+    private sealed class InteractionLog : IPlayerInteraction
     {
         public List<SelectionRequest> Selections { get; } = [];
         public List<GameNotification> Notifications { get; } = [];
         public List<string> Statuses { get; } = [];
 
-        public PlayerInteraction CreateInteraction()
+        public Task<int> SelectIndexAsync(SelectionRequest request)
         {
-            return new PlayerInteraction(
-                SelectIndexAsync: request =>
-                {
-                    // The hand and active cards change as the round progresses.
-                    Selections.Add(new SelectionRequest(
-                        request.Prompt, [.. request.CardOptions], [.. request.ContextCards]));
-                    return Task.FromResult(0);
-                },
-                EnterTextAsync: _ => throw new InvalidOperationException("Unexpected text request."),
-                NotifyAsync: notification =>
-                {
-                    Notifications.Add(notification);
-                    return Task.CompletedTask;
-                },
-                ShowGameResultAsync: _ => throw new InvalidOperationException("Unexpected final result."),
-                SetStatusAsync: message =>
-                {
-                    Statuses.Add(message);
-                    return Task.CompletedTask;
-                });
+            // The hand and active cards change as the round progresses.
+            Selections.Add(new SelectionRequest(
+                request.Prompt, [.. request.CardOptions], [.. request.ContextCards]));
+
+            return Task.FromResult(0);
+        }
+
+        public Task<string> EnterTextAsync(TextRequest request)
+            => throw new InvalidOperationException("Unexpected text request.");
+
+        public Task NotifyAsync(GameNotification notification)
+        {
+            Notifications.Add(notification);
+            return Task.CompletedTask;
+        }
+
+        public Task ShowGameResultAsync(GameResult result)
+            => throw new InvalidOperationException("Unexpected final result.");
+
+        public Task SetStatusAsync(string message)
+        {
+            Statuses.Add(message);
+            return Task.CompletedTask;
         }
     }
 }

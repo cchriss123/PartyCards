@@ -35,27 +35,13 @@ public static class GameLobby
 
     private static Player CreateBot(int id)
     {
-        var interaction = new PlayerInteraction(
-            SelectIndexAsync: _ => Task.FromResult(0),
-            EnterTextAsync: _ => Task.FromResult("Example text"),
-            NotifyAsync: _ => Task.CompletedTask,
-            ShowGameResultAsync: _ => Task.CompletedTask,
-            SetStatusAsync: _ => Task.CompletedTask);
-
-        return new Player(id, $"Bot {id + 1}", interaction);
+        return new Player(id, $"Bot {id + 1}", new BotInteraction());
     }
 
     private static async Task<Player> CreateNetworkPlayerAsync(
         int id, NetworkConnection connection)
     {
-        var networkPlayer = new NetworkPlayer(connection);
-        var interaction = new PlayerInteraction(
-            networkPlayer.SelectIndexAsync,
-            networkPlayer.EnterTextAsync,
-            networkPlayer.SendNotificationAsync,
-            networkPlayer.SendGameResultAsync,
-            networkPlayer.SendStatusAsync);
-
+        var interaction = new NetworkInteraction(connection);
         var name = await interaction.EnterTextAsync(new TextRequest("Enter your name:", []));
 
         await interaction.SetStatusAsync("Waiting for other players to register...");

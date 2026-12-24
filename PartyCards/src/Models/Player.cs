@@ -2,13 +2,15 @@ using PartyCards.Interactions;
 
 namespace PartyCards.Models;
 
-public sealed class Player(int id, string name, PlayerInteraction interaction)
+public sealed class Player(int id, string name, IPlayerInteraction interaction)
 {
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
+
+    public int Id { get; } = id;
     public string Name { get; } = name;
 
-    public PlayerInteraction Interaction { get; } = interaction;
+    public IPlayerInteraction Interaction { get; } = interaction;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
     public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();
@@ -18,10 +20,9 @@ public sealed class Player(int id, string name, PlayerInteraction interaction)
         _hand.Add(card);
     }
 
-    public void RemoveCardFromHand(Card card)
+    public bool RemoveCardFromHand(Card card)
     {
-        if (!_hand.Remove(card))
-            throw new InvalidOperationException("Card not found in player's hand.");
+        return _hand.Remove(card);
     }
 
     public void AwardCard(Card card)
