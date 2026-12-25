@@ -3,7 +3,7 @@ using PartyCards.Models;
 
 namespace PartyCards.Rules.Standard;
 
-public static class StandardPlayerInteractions
+public static class StandardRoundActions
 {
     public static async Task NotifyJudgeAsync(GameState state)
     {

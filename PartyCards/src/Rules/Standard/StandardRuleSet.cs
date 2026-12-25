@@ -12,14 +12,14 @@ public sealed class StandardRuleSet(
     [
         new DrawCardsPhase(
             CardType.Green, greenCardCount, 
-            StandardPlayerInteractions.NotifyJudgeAsync),
+            StandardRoundActions.NotifyJudgeAsync),
         new SubmitCardsPhase(
             (player, state) => player != state.Judge, 
-            StandardPlayerInteractions.SelectCardAsync),
+            StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            StandardPlayerInteractions.SelectWinnerAsync,
-            StandardPlayerInteractions.AnnounceWinnerAsync),        
+            StandardRoundActions.SelectWinnerAsync,
+            StandardRoundActions.AnnounceWinnerAsync),        
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];
