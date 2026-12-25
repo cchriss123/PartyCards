@@ -20,9 +20,9 @@ public sealed class Player(int id, string name, IPlayerInteraction interaction)
         _hand.Add(card);
     }
 
-    public bool RemoveCardFromHand(Card card)
+    public void RemoveCardFromHand(Card card)
     {
-        return _hand.Remove(card);
+        _hand.Remove(card);
     }
 
     public void AwardCard(Card card)

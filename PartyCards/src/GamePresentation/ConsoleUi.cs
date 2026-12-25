@@ -2,7 +2,7 @@ using System.Text;
 using PartyCards.Interactions;
 using PartyCards.Models;
 
-namespace PartyCards.Presentation;
+namespace PartyCards.GamePresentation;
 
 public sealed class ConsoleUi : IGameUi
 {

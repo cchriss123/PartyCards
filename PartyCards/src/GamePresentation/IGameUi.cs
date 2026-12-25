@@ -1,6 +1,6 @@
 using PartyCards.Interactions;
 
-namespace PartyCards.Presentation;
+namespace PartyCards.GamePresentation;
 
 public interface IGameUi
 {

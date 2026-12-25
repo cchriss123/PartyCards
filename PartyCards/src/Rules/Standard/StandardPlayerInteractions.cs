@@ -17,7 +17,9 @@ public static class StandardPlayerInteractions
     public static async Task<CardSubmission> SelectCardAsync(Player player, GameState state)
     {
         var request = new SelectionRequest(
-            "Choose a card to play",
+            state.ActiveCards.Count == 2
+                ? "Choose one red card that matches both green cards"
+                : "Choose a card to play",
             player.Hand,
             state.ActiveCards);
 
@@ -47,7 +49,9 @@ public static class StandardPlayerInteractions
         await Task.WhenAll(tasks);
 
         var request = new SelectionRequest(
-            "Choose the winning card",
+            state.ActiveCards.Count == 2
+                ? "Choose the red card that best matches both green cards"
+                : "Choose the winning card",
             cards,
             state.ActiveCards);
 

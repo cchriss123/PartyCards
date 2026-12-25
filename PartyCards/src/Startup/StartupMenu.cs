@@ -1,4 +1,4 @@
-namespace PartyCards.Presentation;
+namespace PartyCards.Startup;
 
 public enum StartupMode
 {
@@ -6,6 +6,12 @@ public enum StartupMode
     Join = 2,
     Simulate = 3,
     Exit = 4
+}
+
+public enum GameVariant
+{
+    ApplesToApples = 1,
+    TwoForOneApples = 2
 }
 
 public static class StartupMenu
@@ -22,6 +28,19 @@ public static class StartupMenu
             """);
 
         return (StartupMode)ReadNumber("Choose a mode", 1, 4);
+    }
+
+    public static GameVariant ChooseVariant()
+    {
+        Console.WriteLine("""
+
+            ========== Game variant ==========
+            1. Apples to Apples
+            2. Two-for-One Apples (match both green cards with one red card)
+            """);
+
+        return (GameVariant)ReadNumber(
+            "Choose a variant", 1, 2, defaultValue: (int)GameVariant.ApplesToApples);
     }
 
     public static string ReadHostAddress()

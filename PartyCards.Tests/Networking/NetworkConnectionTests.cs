@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
+using PartyCards.GamePresentation;
 using PartyCards.Interactions;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
-using PartyCards.Presentation;
 
 namespace PartyCards.Tests.Networking;
 
