@@ -5,7 +5,8 @@ namespace PartyCards.Rules.Standard;
 
 public sealed class StandardRuleSet(
     int greenCardCount = 1,
-    int handSize = 7
+    int handSize = 7, 
+    Func<GameState, Task<CardSubmission>>? selectWinnerAsync = null // DRY > OCP 
     ) : IRuleSet
 {
     public IReadOnlyList<IGamePhase> Phases { get; } =
@@ -18,7 +19,7 @@ public sealed class StandardRuleSet(
             StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            StandardRoundActions.SelectWinnerAsync,
+            selectWinnerAsync ?? StandardRoundActions.SelectWinnerAsync,
             StandardRoundActions.AnnounceWinnerAsync),        
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()

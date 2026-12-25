@@ -1,0 +1,34 @@
+using PartyCards.Interactions;
+using PartyCards.Models;
+using PartyCards.Rules.Standard;
+
+namespace PartyCards.Rules.ApplesEyeView;
+
+public static class ApplesEyeViewRoundActions
+{
+    public static async Task<CardSubmission> SelectWinnerAsync(GameState state)
+    {
+        var playerToLeftIndex = state.JudgeIndex == 0
+            ? state.Players.Count - 1
+            : state.JudgeIndex - 1;
+
+        var playerToLeft = state.Players[playerToLeftIndex];
+
+        var request = new TextRequest(
+            "Choose a perspective for the judge:",
+            state.ActiveCards);
+
+        var perspective = await playerToLeft.Interaction.EnterTextAsync(request);
+
+        var notification = new GameNotification(
+            $"The judge must choose from the perspective of {perspective}.",
+            []);
+
+        var tasks = state.Players.Select(player =>
+            player.Interaction.NotifyAsync(notification));
+
+        await Task.WhenAll(tasks);
+
+        return await StandardRoundActions.SelectWinnerAsync(state);
+    }
+}
