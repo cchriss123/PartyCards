@@ -38,8 +38,10 @@ public sealed class ConsoleUi : IGameUi
         _statusVisible = true;
     }
 
-    public Task<int> SelectIndexAsync(SelectionRequest request)
+    public Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
     {
+        request.ValidateSelectionCount();
+
         // The judge may have just seen these cards while waiting for submissions.
         var context = FormatContextCards(request.ContextCards);
         if (context != _lastNotificationCards)
@@ -50,16 +52,32 @@ public sealed class ConsoleUi : IGameUi
         Console.WriteLine();
         Console.Write(FormatCardOptions(request.CardOptions));
 
-        while (true)
+        var indexes = new List<int>();
+
+        while (indexes.Count < request.SelectionCount)
         {
-            if (int.TryParse(Console.ReadLine(), out int choice)
-                && choice > 0
-                && choice < request.CardOptions.Count + 1)
+            if (request.SelectionCount > 1)
+                Console.Write($"Card {indexes.Count + 1} of {request.SelectionCount}: ");
+
+            var input = Console.ReadLine() ?? throw new EndOfStreamException("Console input closed.");
+
+            if (!int.TryParse(input, out int choice) || choice < 1 || choice > request.CardOptions.Count)
             {
-                return Task.FromResult(choice - 1);
+                Console.WriteLine("Invalid selection. Try again.");
+                continue;
             }
-            Console.WriteLine("Invalid selection. Try again.");
+
+            var index = choice - 1;
+            if (indexes.Contains(index))
+            {
+                Console.WriteLine("You already selected that card. Choose another.");
+                continue;
+            }
+
+            indexes.Add(index);
         }
+
+        return Task.FromResult<IReadOnlyList<int>>(indexes);
     }
 
     public Task<string> EnterTextAsync(TextRequest request)

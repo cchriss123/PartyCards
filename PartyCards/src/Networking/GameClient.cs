@@ -1,7 +1,7 @@
 using System.Net.Sockets;
-using PartyCards.GamePresentation;
 using PartyCards.Interactions;
 using PartyCards.Networking.Protocol;
+using PartyCards.GamePresentation;
 
 namespace PartyCards.Networking;
 
@@ -70,8 +70,8 @@ public sealed class GameClient(string host, int port, IGameUi ui)
             case MessageType.SelectionRequest:
             {
                 var request = message.GetPayload<SelectionRequest>();
-                var index = await ui.SelectIndexAsync(request);
-                await connection.SendAsync(NetworkMessage.Create(MessageType.SelectionResponse, index));
+                var indexes = await ui.SelectIndexesAsync(request);
+                await connection.SendAsync(NetworkMessage.Create(MessageType.SelectionResponse, indexes));
                 break;
             }
 

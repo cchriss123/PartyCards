@@ -1,60 +1,62 @@
 using System.Net;
 using System.Net.Sockets;
 using PartyCards.Interactions;
-using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
 using PartyCards.Startup;
 
-namespace PartyCards.Tests.Interactions;
+namespace PartyCards.Tests.Startup;
 
-public class PlayerInteractionTests
+public class GameLobbyTests
 {
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
     [Fact]
-    public async Task BotIgnoresFeedbackAndStillChoosesTheFirstCard()
+    public void CreateBots_ContinuesNumberingAfterExistingPlayers()
     {
-        var bot = Assert.Single(GameLobby.CreateBots(1));
-        var interaction = bot.Interaction;
-        var green = new Card("Dangerous", CardType.Green);
+        var bots = GameLobby.CreateBots(botCount: 2, firstId: 2);
 
-        await interaction.NotifyAsync(new GameNotification("New round", [green]));
-        await interaction.SetStatusAsync("Waiting for players...");
-
-        var request = new SelectionRequest("Choose a card",
-            [new Card("Fire", CardType.Red), new Card("Ice", CardType.Red)], [green]);
-
-        Assert.Equal(0, await interaction.SelectIndexAsync(request));
-        await interaction.ShowGameResultAsync(new GameResult(1, []));
+        Assert.Equal(new[] { "Bot 3", "Bot 4" }, bots.Select(bot => bot.Name));
+        Assert.All(bots, bot => Assert.IsType<BotInteraction>(bot.Interaction));
     }
 
     [Fact]
-    public async Task NetworkInteractionSendsEachFeedbackTypeInOrder()
+    public async Task CreatePlayersAsync_RegistersPlayersConcurrentlyAndKeepsConnectionOrder()
     {
         using var server = new GameServer(port: 0);
         server.Start();
+        int port = server.Port;
 
-        var timeout = TimeSpan.FromSeconds(5);
-        using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, server.Port).WaitAsync(timeout);
-        using var reader = new NetworkConnection(client);
+        var registration = GameLobby.CreatePlayersAsync(server, botCount: 2, humanCount: 2);
 
-        var connection = await server.AcceptConnectionAsync().WaitAsync(timeout);
-        IPlayerInteraction interaction = new NetworkInteraction(connection);
+        using var firstClient = new TcpClient();
+        await firstClient.ConnectAsync(IPAddress.Loopback, port).WaitAsync(Timeout);
+        using var first = new NetworkConnection(firstClient);
+        await ExpectNameRequestAsync(first);
 
-        await interaction.SetStatusAsync("Waiting for the judge...");
-        await interaction.NotifyAsync(new GameNotification("Round over", []));
-        await interaction.ShowGameResultAsync(new GameResult(3, []));
+        // The second player can register while the first is still typing.
+        using var secondClient = new TcpClient();
+        await secondClient.ConnectAsync(IPAddress.Loopback, port).WaitAsync(Timeout);
+        using var second = new NetworkConnection(secondClient);
+        await ExpectNameRequestAsync(second);
 
-        var status = await reader.ReceiveAsync<NetworkMessage>().WaitAsync(timeout);
+        await second.SendAsync(NetworkMessage.Create(MessageType.TextResponse, "Sam"));
+        var status = await second.ReceiveAsync<NetworkMessage>().WaitAsync(Timeout);
         Assert.Equal(MessageType.Status, status.Type);
-        Assert.Equal("Waiting for the judge...", status.GetPayload<string>());
+        Assert.False(registration.IsCompleted);
 
-        var notification = await reader.ReceiveAsync<NetworkMessage>().WaitAsync(timeout);
-        Assert.Equal(MessageType.GameNotification, notification.Type);
-        Assert.Equal("Round over", notification.GetPayload<GameNotification>().Message);
+        await first.SendAsync(NetworkMessage.Create(MessageType.TextResponse, "Chris"));
+        var players = await registration.WaitAsync(Timeout);
 
-        var result = await reader.ReceiveAsync<NetworkMessage>().WaitAsync(timeout);
-        Assert.Equal(MessageType.GameResult, result.Type);
-        Assert.Equal(3, result.GetPayload<GameResult>().RoundCount);
+        Assert.Equal(new[] { "Chris", "Sam", "Bot 3", "Bot 4" },
+            players.Select(player => player.Name));
+    }
+
+    private static async Task ExpectNameRequestAsync(NetworkConnection connection)
+    {
+        var message = await connection.ReceiveAsync<NetworkMessage>().WaitAsync(Timeout);
+
+        Assert.Equal(MessageType.TextRequest, message.Type);
+        Assert.False(string.IsNullOrWhiteSpace(message.GetPayload<TextRequest>().Prompt));
     }
 }

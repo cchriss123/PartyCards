@@ -126,13 +126,17 @@ public class DrawCardsPhaseTests
         public List<GameNotification> Notifications { get; } = [];
         public List<string> Statuses { get; } = [];
 
-        public Task<int> SelectIndexAsync(SelectionRequest request)
+        public Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
         {
             // The hand and active cards change as the round progresses.
-            Selections.Add(new SelectionRequest(
-                request.Prompt, [.. request.CardOptions], [.. request.ContextCards]));
+            Selections.Add(request with
+            {
+                CardOptions = [.. request.CardOptions],
+                ContextCards = [.. request.ContextCards]
+            });
 
-            return Task.FromResult(0);
+            Assert.Equal(1, request.SelectionCount);
+            return Task.FromResult<IReadOnlyList<int>>([0]);
         }
 
         public Task<string> EnterTextAsync(TextRequest request)

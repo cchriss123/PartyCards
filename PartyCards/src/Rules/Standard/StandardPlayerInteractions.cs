@@ -23,7 +23,8 @@ public static class StandardPlayerInteractions
             player.Hand,
             state.ActiveCards);
 
-        var index = await player.Interaction.SelectIndexAsync(request);
+        var indexes = await player.Interaction.SelectIndexesAsync(request);
+        var index = indexes.Single();
 
         await player.Interaction.SetStatusAsync("Waiting for other players to submit...");
 
@@ -55,7 +56,8 @@ public static class StandardPlayerInteractions
             cards,
             state.ActiveCards);
 
-        var index = await state.Judge.Interaction.SelectIndexAsync(request);
+        var indexes = await state.Judge.Interaction.SelectIndexesAsync(request);
+        var index = indexes.Single();
 
         return state.Submissions[index];
     }

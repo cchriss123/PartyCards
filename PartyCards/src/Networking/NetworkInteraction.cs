@@ -5,24 +5,29 @@ namespace PartyCards.Networking;
 
 public sealed class NetworkInteraction(NetworkConnection connection) : IPlayerInteraction
 {
-    public async Task<int> SelectIndexAsync(SelectionRequest request)
+    public async Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
     {
-        if (request.CardOptions.Count == 0)
-            throw new InvalidOperationException("No cards are available to choose from.");
+        request.ValidateSelectionCount();
 
         await connection.SendAsync(
             NetworkMessage.Create(MessageType.SelectionRequest, request));
 
-        var index = await ReceiveResponseAsync<int>(MessageType.SelectionResponse);
+        var indexes = await ReceiveResponseAsync<int[]>(MessageType.SelectionResponse);
 
-        if (index >= 0 && index < request.CardOptions.Count)
-            return index;
+        if (indexes.Length == request.SelectionCount
+            && indexes.All(index => index >= 0 && index < request.CardOptions.Count)
+            && indexes.Distinct().Count() == indexes.Length)
+        {
+            return indexes;
+        }
 
-        await connection.SendAsync(
-            NetworkMessage.Create(
-                MessageType.Warning,
-                "Invalid selection. The first card was selected for you."));
-        return 0;
+        var warning = request.SelectionCount == 1
+            ? "Invalid selection. The first card was selected for you."
+            : $"Invalid selection. The first {request.SelectionCount} cards were selected for you.";
+
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Warning, warning));
+        
+        return [.. Enumerable.Range(0, request.SelectionCount)];
     }
 
     public async Task<string> EnterTextAsync(TextRequest request)
@@ -32,10 +37,9 @@ public sealed class NetworkInteraction(NetworkConnection connection) : IPlayerIn
 
         var text = await ReceiveResponseAsync<string>(MessageType.TextResponse);
 
-        if (string.IsNullOrWhiteSpace(text))
-            throw new InvalidDataException("The player sent an empty response.");
-
-        return text;
+        return string.IsNullOrWhiteSpace(text) 
+            ? throw new InvalidDataException("The player sent an empty response.") 
+            : text;
     }
 
     private async Task<T> ReceiveResponseAsync<T>(MessageType expectedType)

@@ -4,7 +4,7 @@ namespace PartyCards.GamePresentation;
 
 public interface IGameUi
 {
-    Task<int> SelectIndexAsync(SelectionRequest request);
+    Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request);
     Task<string> EnterTextAsync(TextRequest request);
     void ShowWarning(string message);
     void ShowNotification(GameNotification notification);

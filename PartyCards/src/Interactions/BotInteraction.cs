@@ -2,8 +2,13 @@ namespace PartyCards.Interactions;
 
 public sealed class BotInteraction : IPlayerInteraction
 {
-    public Task<int> SelectIndexAsync(SelectionRequest request)
-        => Task.FromResult(0);
+    public Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
+    {
+        request.ValidateSelectionCount();
+
+        return Task.FromResult<IReadOnlyList<int>>(
+            [.. Enumerable.Range(0, request.SelectionCount)]);
+    }
 
     public Task<string> EnterTextAsync(TextRequest request)
         => Task.FromResult("Example text");
