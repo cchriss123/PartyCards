@@ -24,6 +24,15 @@ public sealed class Player(int id, string name, IPlayerInteraction interaction)
     {
         _hand.Remove(card);
     }
+    
+    public void RemoveCardsFromHand(IEnumerable<Card> cards)
+    {
+        // Snapshot the selection in case cards references the hand to avoid modifying the hand while iterating over it.
+        foreach (var card in cards.ToArray())
+        {
+            RemoveCardFromHand(card);
+        }
+    }
 
     public void AwardCard(Card card)
     {

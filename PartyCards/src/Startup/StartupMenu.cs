@@ -11,7 +11,9 @@ public enum StartupMode
 public enum GameVariant
 {
     ApplesToApples = 1,
-    TwoForOneApples = 2
+    TwoForOneApples = 2,
+    ApplesEyeView = 3,
+    BadHarvest = 4
 }
 
 public static class StartupMenu
@@ -37,6 +39,8 @@ public static class StartupMenu
             ========== Game variant ==========
             1. Apples to Apples
             2. Two-for-One Apples (match both green cards with one red card)
+            3. Apple's Eye View (the judge adopts a different perspective each round)
+            4. Bad Harvest (discard and replace three cards after each full judge rotation)
             """);
 
         return (GameVariant)ReadNumber(
