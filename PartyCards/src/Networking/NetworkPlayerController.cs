@@ -31,21 +31,25 @@ public sealed class NetworkPlayerController(NetworkConnection connection) : IPla
         return [.. Enumerable.Range(0, request.SelectionCount)];
     }
 
-    public async Task<string> EnterTextAsync(TextRequest request)
+    public Task<string> EnterTextAsync(TextRequest request) =>
+        EnterTextAsync(request, CancellationToken.None);
+
+    public async Task<string> EnterTextAsync(TextRequest request, CancellationToken cancellationToken)
     {
         await connection.SendAsync(
             NetworkMessage.Create(MessageType.TextRequest, request));
 
-        var text = await ReceiveResponseAsync<string>(MessageType.TextResponse);
+        var text = await ReceiveResponseAsync<string>(MessageType.TextResponse, cancellationToken);
 
         return string.IsNullOrWhiteSpace(text) 
             ? throw new InvalidDataException("The player sent an empty response.") 
             : text;
     }
 
-    private async Task<T> ReceiveResponseAsync<T>(MessageType expectedType)
+    private async Task<T> ReceiveResponseAsync<T>(
+        MessageType expectedType, CancellationToken cancellationToken = default)
     {
-        var response = await connection.ReceiveAsync<NetworkMessage>();
+        var response = await connection.ReceiveAsync<NetworkMessage>(cancellationToken);
 
         if (response.Type != expectedType)
             throw new InvalidDataException(

@@ -1,3 +1,5 @@
+using PartyCards.GamePresentation;
+
 namespace PartyCards.Startup;
 
 public enum StartupMode
@@ -13,7 +15,8 @@ public enum GameVariant
     ApplesToApples = 1,
     TwoForOneApples = 2,
     ApplesEyeView = 3,
-    BadHarvest = 4
+    BadHarvest = 4,
+    CardsAgainstHumanity = 5
 }
 
 public static class StartupMenu
@@ -41,10 +44,13 @@ public static class StartupMenu
             2. Two-for-One Apples (match both green cards with one red card)
             3. Apple's Eye View (the judge adopts a different perspective each round)
             4. Bad Harvest (discard and replace three cards after each full judge rotation)
+            5. Cards Against Humanity
             """);
 
         return (GameVariant)ReadNumber(
-            "Choose a variant", 1, 2, defaultValue: (int)GameVariant.ApplesToApples);
+            "Choose a variant", 1, Enum.GetValues<GameVariant>().Length,
+            defaultValue: (int)GameVariant.ApplesToApples);
+
     }
 
     public static string ReadHostAddress()
@@ -65,14 +71,18 @@ public static class StartupMenu
 
     public static int ReadHumanCount()
     {
-        return ReadNumber("Human players including yourself", 1, defaultValue: 1);
+        return ReadNumber("Human players including yourself", 1, GameLobby.MaxPlayers, defaultValue: 1);
     }
 
     public static int ReadBotCount(int humanCount)
     {
-        int minimum = Math.Max(0, 4 - humanCount);
+        int minimum = Math.Max(0, GameLobby.MinPlayers - humanCount);
+        int maximum = GameLobby.MaxPlayers - humanCount;
 
-        return ReadNumber("Bots", minimum, defaultValue: minimum);
+        if (maximum == 0)
+            return 0;
+
+        return ReadNumber("Bots", minimum, maximum, defaultValue: minimum);
     }
 
     public static void WaitForReturn()
@@ -85,7 +95,7 @@ public static class StartupMenu
     }
 
     private static int ReadNumber(
-        string prompt, int minimum, int maximum = int.MaxValue, int? defaultValue = null)
+        string prompt, int minimum, int maximum, int? defaultValue = null)
     {
         if (defaultValue.HasValue)
             prompt += $" [{defaultValue}]";
@@ -100,16 +110,14 @@ public static class StartupMenu
             if (int.TryParse(input, out int value) && value >= minimum && value <= maximum)
                 return value;
 
-            Console.WriteLine(maximum == int.MaxValue
-                ? $"Enter a whole number of at least {minimum}."
-                : $"Enter a number from {minimum} to {maximum}.");
+            Console.WriteLine($"Enter a number from {minimum} to {maximum}.");
         }
     }
 
     private static string ReadInput(string prompt)
     {
         Console.Write($"{prompt}: ");
-        var input = Console.ReadLine() ?? throw new OperationCanceledException("Console input closed.");
+        var input = ConsoleInput.ReadLine() ?? throw new OperationCanceledException("Console input closed.");
         return input.Trim();
     }
 }

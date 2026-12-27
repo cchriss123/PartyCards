@@ -6,8 +6,8 @@ namespace PartyCards.Tests.Loading;
 public class CardLoaderTests
 {
     [Theory]
-    [InlineData("redApples.txt", "Red", 1826)]
-    [InlineData("greenApples.txt", "Green", 614)]
+    [InlineData("Red.txt", "Red", 1826)]
+    [InlineData("Green.txt", "Green", 614)]
     public void Load_LoadsAllCards(
         string fileName, string type, int expectedCount)
     {

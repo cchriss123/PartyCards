@@ -14,17 +14,29 @@ public static class GameRunner
     public static async Task RunHostAsync(
         int botCount, int humanCount, GameVariant variant, IGameUi ui)
     {
-        using var server = new GameServer(Port, allowOtherDevices: humanCount > 1);
-        server.Start();
+        ArgumentOutOfRangeException.ThrowIfLessThan(humanCount, 1);
+        GameLobby.ValidateCounts(botCount, humanCount);
 
-        var serverTask = RunServerAsync(server, botCount, humanCount, variant);
-        var clientTask = JoinGameAsync("127.0.0.1", ui);
+        var server = new GameServer(Port, allowOtherDevices: humanCount > 1);
+        Task session = Task.CompletedTask;
 
-        // Inner await waits for either task, outer await throws if it failed.
-        await await Task.WhenAny(serverTask, clientTask);
+        try
+        {
+            server.Start();
+            var serverTask = RunServerAsync(server, botCount, humanCount, variant);
+            var clientTask = JoinGameAsync("127.0.0.1", ui);
+            session = Task.WhenAll(serverTask, clientTask);
 
-        // If successful, wait for the remaining task.
-        await Task.WhenAll(serverTask, clientTask);
+            // Inner await waits for either task, outer await throws if it failed.
+            await await Task.WhenAny(serverTask, clientTask);
+            await session;
+        }
+        finally
+        {
+            // Close both ends before the menu reads input again. Keep the original error.
+            server.Dispose();
+            await session.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
     }
 
     public static Task JoinGameAsync(string address, IGameUi ui)
@@ -36,6 +48,7 @@ public static class GameRunner
     public static async Task RunBotGameAsync(
         int botCount, GameVariant variant, IGameUi ui)
     {
+        GameLobby.ValidateCounts(botCount, humanCount: 0);
         var bots = GameLobby.CreateBots(botCount);
         var result = await RunGameAsync(bots, variant);
 

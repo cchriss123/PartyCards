@@ -16,9 +16,10 @@ public sealed class GameServer(int port, bool allowOtherDevices = false) : IDisp
         _listener.Start();
     }
 
-    public async Task<NetworkConnection> AcceptConnectionAsync()
+    public async Task<NetworkConnection> AcceptConnectionAsync(
+        CancellationToken cancellationToken = default)
     {
-        var client = await _listener.AcceptTcpClientAsync();
+        var client = await _listener.AcceptTcpClientAsync(cancellationToken);
         var connection = new NetworkConnection(client);
         _connections.Add(connection);
 

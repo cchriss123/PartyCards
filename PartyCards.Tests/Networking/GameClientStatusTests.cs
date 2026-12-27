@@ -75,7 +75,7 @@ public class GameClientStatusTests
         public Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request) =>
             throw new InvalidOperationException("Unexpected selection request.");
 
-        public Task<string> EnterTextAsync(TextRequest request) =>
+        public Task<string> EnterTextAsync(TextRequest request, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("Unexpected text request.");
     }
 }

@@ -29,9 +29,9 @@ public sealed class NetworkConnection : IDisposable
         await _writer.WriteLineAsync(json);
     }
 
-    public async Task<T> ReceiveAsync<T>()
+    public async Task<T> ReceiveAsync<T>(CancellationToken cancellationToken = default)
     {
-        var json = await _reader.ReadLineAsync();
+        var json = await _reader.ReadLineAsync(cancellationToken);
 
         if (json is null)
         {
@@ -39,6 +39,19 @@ public sealed class NetworkConnection : IDisposable
         }
 
         return JsonSerializer.Deserialize<T>(json) ?? throw new JsonException("Invalid message.");
+    }
+
+    // Use only while this peer is expected to wait silently for our next message.
+    public async Task WaitForDisconnectAsync(CancellationToken cancellationToken)
+    {
+        var buffer = new byte[1];
+        int received = await _client.Client.ReceiveAsync(
+            buffer.AsMemory(), SocketFlags.Peek, cancellationToken);
+
+        if (received == 0)
+            throw new EndOfStreamException("Connection closed.");
+
+        throw new InvalidDataException("Unexpected message while waiting for input.");
     }
 
     public void Dispose()

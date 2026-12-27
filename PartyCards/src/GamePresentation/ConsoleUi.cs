@@ -81,7 +81,8 @@ public sealed class ConsoleUi : IGameUi
         return Task.FromResult<IReadOnlyList<int>>(indexes);
     }
 
-    public Task<string> EnterTextAsync(TextRequest request)
+    public async Task<string> EnterTextAsync(
+        TextRequest request, CancellationToken cancellationToken = default)
     {
         _lastNotificationCards = string.Empty;
         Console.Write(FormatContextCards(request.ContextCards));
@@ -89,12 +90,12 @@ public sealed class ConsoleUi : IGameUi
 
         while (true)
         {
-            var input = Console.ReadLine();
+            var input = await ConsoleInput.ReadLineAsync(cancellationToken)
+                ?? throw new EndOfStreamException("Console input closed.");
 
             if (!string.IsNullOrWhiteSpace(input))
-            {
-                return Task.FromResult(input);
-            }
+                return input;
+
             Console.WriteLine("Please enter some text.");
         }
     }

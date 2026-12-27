@@ -7,11 +7,11 @@ public static class StandardRoundActions
 {
     public static async Task NotifyJudgeAsync(GameState state)
     {
-        var interaction = state.Judge.Controller;
+        var controller = state.Judge.Controller;
         var reveal = new GameNotification("You are the judge.", [.. state.ActiveCards]);
 
-        await interaction.NotifyAsync(reveal);
-        await interaction.SetStatusAsync("Waiting for players to submit...");
+        await controller.NotifyAsync(reveal);
+        await controller.SetStatusAsync("Waiting for players to submit...");
     }
 
     public static async Task<CardSubmission> SelectCardAsync(Player player, GameState state)

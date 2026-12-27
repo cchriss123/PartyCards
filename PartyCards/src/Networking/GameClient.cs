@@ -63,6 +63,20 @@ public sealed class GameClient(string host, int port, IGameUi ui)
         }
     }
 
+    private async Task<string> ReadTextAsync(TextRequest request, NetworkConnection connection)
+    {
+        // The server can close the lobby while the user is still typing a name.
+        using var stop = new CancellationTokenSource();
+        var input = ui.EnterTextAsync(request, stop.Token);
+        var disconnect = connection.WaitForDisconnectAsync(stop.Token);
+
+        var first = await Task.WhenAny(input, disconnect);
+        stop.Cancel();
+        await Task.WhenAll(input, disconnect).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await first;
+        return await input;
+    }
+
     private async Task HandleMessageAsync(NetworkMessage message, NetworkConnection connection)
     {
         switch (message.Type)
@@ -78,7 +92,7 @@ public sealed class GameClient(string host, int port, IGameUi ui)
             case MessageType.TextRequest:
             {
                 var request = message.GetPayload<TextRequest>();
-                var text = await ui.EnterTextAsync(request);
+                var text = await ReadTextAsync(request, connection);
                 await connection.SendAsync(NetworkMessage.Create(MessageType.TextResponse, text));
                 break;
             }
