@@ -25,7 +25,7 @@ public sealed class StandardRuleSet(
         new RotateJudgePhase()
     ];
 
-    public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, handSize);
+    public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, CardType.Red, handSize);
 
     public int GetScore(Player player)
     {
@@ -36,5 +36,8 @@ public sealed class StandardRuleSet(
     {
         return StandardWinCondition.IsGameOver(state, GetScore);
     }
+    
+    public IReadOnlyList<CardType> RequiredCardTypes { get; } =
+        [CardType.Red, CardType.Green];
 
 }

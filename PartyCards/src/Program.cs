@@ -105,7 +105,9 @@ public static class Program
         IReadOnlyList<Player> players, GameVariant variant)
     {
         var ruleSet = RuleSetFactory.Create(variant);
-        var state = new GameState(players, StandardDeckLoader.Load());
+        var decks = DeckFactory.Create(ruleSet.RequiredCardTypes);
+
+        var state = new GameState(players, decks);
         var engine = new GameEngine(ruleSet, state);
 
         await engine.RunAsync();

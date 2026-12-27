@@ -28,7 +28,7 @@ public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) 
         new RotateJudgePhase()
     ];
 
-    public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, handSize);
+    public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, CardType.Red, handSize);
 
     public int GetScore(Player player)
     {
@@ -45,5 +45,8 @@ public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) 
         return state.RoundNumber > 0
                && state.RoundNumber % state.Players.Count == 0;
     }
+    
+    public IReadOnlyList<CardType> RequiredCardTypes { get; } =
+        [CardType.Red, CardType.Green];
 
 }

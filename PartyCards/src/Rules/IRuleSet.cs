@@ -10,4 +10,6 @@ public interface IRuleSet
     Task SetupAsync(GameState state);
     bool IsGameOver(GameState state);
     int GetScore(Player player);
+    IReadOnlyList<CardType> RequiredCardTypes { get; }
+    
 }
