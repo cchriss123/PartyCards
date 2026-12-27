@@ -1,4 +1,4 @@
-using PartyCards.Interactions;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.GamePresentation;
 

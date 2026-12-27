@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
-using PartyCards.Interactions;
 using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
+using PartyCards.PlayerControllers;
+using PartyCards.PlayerInteractions;
 using PartyCards.Startup;
 
 namespace PartyCards.Tests.Interactions;
@@ -14,7 +15,7 @@ public class PlayerInteractionTests
     public async Task BotIgnoresFeedbackAndStillChoosesTheFirstCard()
     {
         var bot = Assert.Single(GameLobby.CreateBots(1));
-        var interaction = bot.Interaction;
+        var interaction = bot.Controller;
         var green = new Card("Dangerous", CardType.Green);
 
         await interaction.NotifyAsync(new GameNotification("New round", [green]));
@@ -40,11 +41,11 @@ public class PlayerInteractionTests
         using var reader = new NetworkConnection(client);
 
         var connection = await server.AcceptConnectionAsync().WaitAsync(timeout);
-        IPlayerInteraction interaction = new NetworkInteraction(connection);
+        IPlayerController controller = new NetworkPlayerController(connection);
 
-        await interaction.SetStatusAsync("Waiting for the judge...");
-        await interaction.NotifyAsync(new GameNotification("Round over", []));
-        await interaction.ShowGameResultAsync(new GameResult(3, []));
+        await controller.SetStatusAsync("Waiting for the judge...");
+        await controller.NotifyAsync(new GameNotification("Round over", []));
+        await controller.ShowGameResultAsync(new GameResult(3, []));
 
         var status = await reader.ReceiveAsync<NetworkMessage>().WaitAsync(timeout);
         Assert.Equal(MessageType.Status, status.Type);

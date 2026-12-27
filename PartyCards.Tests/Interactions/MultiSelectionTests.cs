@@ -1,10 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
-using PartyCards.Interactions;
 using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
 using PartyCards.GamePresentation;
+using PartyCards.PlayerControllers;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.Tests.Interactions;
 
@@ -30,7 +31,7 @@ public class MultiSelectionTests
     [Fact]
     public async Task BotChoosesTheFirstThreeDistinctCards()
     {
-        var indices = await new BotInteraction().SelectIndexesAsync(CreateRequest(3));
+        var indices = await new BotPlayerController().SelectIndexesAsync(CreateRequest(3));
 
         Assert.Equal(new[] { 0, 1, 2 }, indices);
     }
@@ -67,7 +68,7 @@ public class MultiSelectionTests
             var clientTask = client.RunAsync();
             using var socket = await listener.AcceptTcpClientAsync().WaitAsync(Timeout);
             using var connection = new NetworkConnection(socket);
-            var player = new NetworkInteraction(connection);
+            var player = new NetworkPlayerController(connection);
 
             var choices = await player.SelectIndexesAsync(CreateRequest(3)).WaitAsync(Timeout);
             Assert.Equal(new[] { 2, 3, 0 }, choices);
@@ -103,7 +104,7 @@ public class MultiSelectionTests
         using var remote = new NetworkConnection(client);
         using var socket = await listener.AcceptTcpClientAsync().WaitAsync(Timeout);
         using var connection = new NetworkConnection(socket);
-        var player = new NetworkInteraction(connection);
+        var player = new NetworkPlayerController(connection);
 
         var pending = player.SelectIndexesAsync(CreateRequest(2));
         var request = await remote.ReceiveAsync<NetworkMessage>().WaitAsync(Timeout);

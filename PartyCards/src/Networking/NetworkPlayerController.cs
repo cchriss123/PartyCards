@@ -1,9 +1,10 @@
-using PartyCards.Interactions;
 using PartyCards.Networking.Protocol;
+using PartyCards.PlayerControllers;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.Networking;
 
-public sealed class NetworkInteraction(NetworkConnection connection) : IPlayerInteraction
+public sealed class NetworkPlayerController(NetworkConnection connection) : IPlayerController
 {
     public async Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
     {

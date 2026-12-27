@@ -1,5 +1,5 @@
-using PartyCards.Interactions;
 using PartyCards.Models;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.Rules.Standard;
 
@@ -7,7 +7,7 @@ public static class StandardRoundActions
 {
     public static async Task NotifyJudgeAsync(GameState state)
     {
-        var interaction = state.Judge.Interaction;
+        var interaction = state.Judge.Controller;
         var reveal = new GameNotification("You are the judge.", [.. state.ActiveCards]);
 
         await interaction.NotifyAsync(reveal);
@@ -23,10 +23,10 @@ public static class StandardRoundActions
             player.Hand,
             state.ActiveCards);
 
-        var indexes = await player.Interaction.SelectIndexesAsync(request);
+        var indexes = await player.Controller.SelectIndexesAsync(request);
         var index = indexes.Single();
 
-        await player.Interaction.SetStatusAsync("Waiting for other players to submit...");
+        await player.Controller.SetStatusAsync("Waiting for other players to submit...");
 
         return new CardSubmission(player, player.Hand[index]);
     }
@@ -43,8 +43,8 @@ public static class StandardRoundActions
             .Where(player => player != state.Judge)
             .Select(async player =>
             {
-                await player.Interaction.NotifyAsync(notification);
-                await player.Interaction.SetStatusAsync("Waiting for the judge to select a winner...");
+                await player.Controller.NotifyAsync(notification);
+                await player.Controller.SetStatusAsync("Waiting for the judge to select a winner...");
             });
 
         await Task.WhenAll(tasks);
@@ -56,7 +56,7 @@ public static class StandardRoundActions
             cards,
             state.ActiveCards);
 
-        var indexes = await state.Judge.Interaction.SelectIndexesAsync(request);
+        var indexes = await state.Judge.Controller.SelectIndexesAsync(request);
         var index = indexes.Single();
 
         return state.Submissions[index];
@@ -69,6 +69,6 @@ public static class StandardRoundActions
             [winner.Card]);
 
         return Task.WhenAll(state.Players.Select(player =>
-            player.Interaction.NotifyAsync(notification)));
+            player.Controller.NotifyAsync(notification)));
     }
 }

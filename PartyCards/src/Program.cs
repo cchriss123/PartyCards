@@ -2,7 +2,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using PartyCards.Engine;
 using PartyCards.GamePresentation;
-using PartyCards.Interactions;
+using PartyCards.PlayerInteractions;
 using PartyCards.Loading;
 using PartyCards.Models;
 using PartyCards.Networking;
@@ -120,7 +120,7 @@ public static class Program
         IReadOnlyList<Player> players, GameResult result)
     {
         var tasks = players.Select(player =>
-            player.Interaction.ShowGameResultAsync(result));
+            player.Controller.ShowGameResultAsync(result));
 
         return Task.WhenAll(tasks);
     }

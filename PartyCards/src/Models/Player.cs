@@ -1,8 +1,8 @@
-using PartyCards.Interactions;
+using PartyCards.PlayerControllers;
 
 namespace PartyCards.Models;
 
-public sealed class Player(int id, string name, IPlayerInteraction interaction)
+public sealed class Player(int id, string name, IPlayerController controller)
 {
     private readonly List<Card> _hand = [];
     private readonly List<Card> _awardedCards = [];
@@ -10,7 +10,7 @@ public sealed class Player(int id, string name, IPlayerInteraction interaction)
     public int Id { get; } = id;
     public string Name { get; } = name;
 
-    public IPlayerInteraction Interaction { get; } = interaction;
+    public IPlayerController Controller { get; } = controller;
 
     public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
     public IReadOnlyList<Card> AwardedCards => _awardedCards.AsReadOnly();

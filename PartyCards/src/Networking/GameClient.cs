@@ -1,7 +1,7 @@
 using System.Net.Sockets;
-using PartyCards.Interactions;
 using PartyCards.Networking.Protocol;
 using PartyCards.GamePresentation;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.Networking;
 

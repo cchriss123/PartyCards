@@ -1,6 +1,8 @@
-namespace PartyCards.Interactions;
+using PartyCards.PlayerInteractions;
 
-public interface IPlayerInteraction
+namespace PartyCards.PlayerControllers;
+
+public interface IPlayerController
 {
     Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request);
     Task<string> EnterTextAsync(TextRequest request);
@@ -8,3 +10,4 @@ public interface IPlayerInteraction
     Task ShowGameResultAsync(GameResult result);
     Task SetStatusAsync(string message);
 }
+

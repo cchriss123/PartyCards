@@ -1,5 +1,5 @@
-using PartyCards.Interactions;
 using PartyCards.Models;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.Rules.BadHarvest;
 
@@ -13,7 +13,7 @@ public static class BadHarvestRoundActions
             [],
             SelectionCount: 3);
         
-        var indexes = await player.Interaction.SelectIndexesAsync(request);
+        var indexes = await player.Controller.SelectIndexesAsync(request);
         
         return [.. indexes.Select(index => player.Hand[index])];
     }

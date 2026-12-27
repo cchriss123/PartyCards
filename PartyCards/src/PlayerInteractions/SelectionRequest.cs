@@ -1,6 +1,6 @@
 using PartyCards.Models;
 
-namespace PartyCards.Interactions;
+namespace PartyCards.PlayerInteractions;
 
 public sealed record SelectionRequest(
     string Prompt,

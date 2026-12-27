@@ -1,6 +1,7 @@
-using PartyCards.Interactions;
+using PartyCards.PlayerInteractions;
 using PartyCards.Models;
 using PartyCards.Networking;
+using PartyCards.PlayerControllers;
 
 namespace PartyCards.Startup;
 
@@ -33,14 +34,14 @@ public static class GameLobby
         return
         [
             ..Enumerable.Range(firstId, botCount)
-                .Select(id => new Player(id, $"Bot {id + 1}", new BotInteraction()))
+                .Select(id => new Player(id, $"Bot {id + 1}", new BotPlayerController()))
         ];
     }
 
     private static async Task<Player> CreateNetworkPlayerAsync(
         int id, NetworkConnection connection)
     {
-        var interaction = new NetworkInteraction(connection);
+        var interaction = new NetworkPlayerController(connection);
         var name = await interaction.EnterTextAsync(new TextRequest("Enter your name:", []));
 
         await interaction.SetStatusAsync("Waiting for other players to register...");

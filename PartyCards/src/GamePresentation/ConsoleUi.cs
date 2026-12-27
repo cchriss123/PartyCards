@@ -1,6 +1,6 @@
 using System.Text;
-using PartyCards.Interactions;
 using PartyCards.Models;
+using PartyCards.PlayerInteractions;
 
 namespace PartyCards.GamePresentation;
 
@@ -13,6 +13,7 @@ public sealed class ConsoleUi : IGameUi
     {
         if (_statusVisible)
         {
+            // Move the cursor to the start of the line and clear the previous status.
             Console.Write("\r\u001b[2K");
             _statusVisible = false;
         }

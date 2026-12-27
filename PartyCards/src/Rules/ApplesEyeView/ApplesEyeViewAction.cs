@@ -1,5 +1,5 @@
-using PartyCards.Interactions;
 using PartyCards.Models;
+using PartyCards.PlayerInteractions;
 using PartyCards.Rules.Standard;
 
 namespace PartyCards.Rules.ApplesEyeView;
@@ -18,14 +18,14 @@ public static class ApplesEyeViewRoundActions
             "Choose a perspective for the judge:",
             state.ActiveCards);
 
-        var perspective = await playerToLeft.Interaction.EnterTextAsync(request);
+        var perspective = await playerToLeft.Controller.EnterTextAsync(request);
 
         var notification = new GameNotification(
             $"The judge must choose from the perspective of {perspective}.",
             []);
 
         var tasks = state.Players.Select(player =>
-            player.Interaction.NotifyAsync(notification));
+            player.Controller.NotifyAsync(notification));
 
         await Task.WhenAll(tasks);
 

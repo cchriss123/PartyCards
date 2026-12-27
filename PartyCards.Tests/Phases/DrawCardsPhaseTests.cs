@@ -1,6 +1,7 @@
-using PartyCards.Interactions;
 using PartyCards.Models;
 using PartyCards.Phases;
+using PartyCards.PlayerControllers;
+using PartyCards.PlayerInteractions;
 using PartyCards.Rules.Standard;
 
 namespace PartyCards.Tests.Phases;
@@ -14,9 +15,9 @@ public class DrawCardsPhaseTests
         var firstRed = new Card("Slasher films", CardType.Red);
         var secondRed = new Card("Fire", CardType.Red);
 
-        var chrisLog = new InteractionLog();
-        var alexLog = new InteractionLog();
-        var judgeLog = new InteractionLog();
+        var chrisLog = new ControllerLog();
+        var alexLog = new ControllerLog();
+        var judgeLog = new ControllerLog();
 
         var chris = new Player(0, "Chris", chrisLog);
         var alex = new Player(1, "Alex", alexLog);
@@ -120,7 +121,7 @@ public class DrawCardsPhaseTests
         Assert.Same(green, Assert.Single(state.ActiveCards));
     }
 
-    private sealed class InteractionLog : IPlayerInteraction
+    private sealed class ControllerLog : IPlayerController
     {
         public List<SelectionRequest> Selections { get; } = [];
         public List<GameNotification> Notifications { get; } = [];

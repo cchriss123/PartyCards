@@ -1,6 +1,8 @@
-namespace PartyCards.Interactions;
+using PartyCards.PlayerInteractions;
 
-public sealed class BotInteraction : IPlayerInteraction
+namespace PartyCards.PlayerControllers;
+
+public sealed class BotPlayerController : IPlayerController
 {
     public Task<IReadOnlyList<int>> SelectIndexesAsync(SelectionRequest request)
     {

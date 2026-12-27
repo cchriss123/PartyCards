@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
-using PartyCards.Interactions;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
+using PartyCards.PlayerControllers;
+using PartyCards.PlayerInteractions;
 using PartyCards.Startup;
 
 namespace PartyCards.Tests.Startup;
@@ -17,7 +18,7 @@ public class GameLobbyTests
         var bots = GameLobby.CreateBots(botCount: 2, firstId: 2);
 
         Assert.Equal(new[] { "Bot 3", "Bot 4" }, bots.Select(bot => bot.Name));
-        Assert.All(bots, bot => Assert.IsType<BotInteraction>(bot.Interaction));
+        Assert.All(bots, bot => Assert.IsType<BotPlayerController>(bot.Controller));
     }
 
     [Fact]
