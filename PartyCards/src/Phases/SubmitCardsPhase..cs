@@ -19,7 +19,7 @@ public sealed class SubmitCardsPhase(
 
         foreach (var submission in submissions)
         {
-            submission.Player.RemoveCardFromHand(submission.Card);
+            submission.Player.RemoveCardsFromHand(submission.Cards);
             state.Submissions.Add(submission);
         }
     }

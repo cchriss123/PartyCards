@@ -28,13 +28,13 @@ public static class StandardRoundActions
 
         await player.Controller.SetStatusAsync("Waiting for other players to submit...");
 
-        return new CardSubmission(player, player.Hand[index]);
+        return new CardSubmission(player, [player.Hand[index]]);
     }
 
     public static async Task<CardSubmission> SelectWinnerAsync(GameState state)
     {
         var cards = state.Submissions
-            .Select(submission => submission.Card)
+            .Select(submission => submission.Cards.Single())
             .ToArray();
 
         var notification = new GameNotification("The following cards were played:", cards);
@@ -65,8 +65,7 @@ public static class StandardRoundActions
     public static Task AnnounceWinnerAsync(GameState state, CardSubmission winner)
     {
         var notification = new GameNotification(
-            $"Round {state.RoundNumber + 1} - {winner.Player.Name} won with:",
-            [winner.Card]);
+            $"Round {state.RoundNumber + 1} - {winner.Player.Name} won with:", winner.Cards);
 
         return Task.WhenAll(state.Players.Select(player =>
             player.Controller.NotifyAsync(notification)));

@@ -43,6 +43,7 @@ public class DrawCardsPhaseTests
         Assert.Empty(judgeLog.Selections);
 
         var playerLogs = new[] { chrisLog, alexLog };
+
         foreach (var log in playerLogs)
         {
             Assert.Empty(log.Selections);
@@ -56,6 +57,10 @@ public class DrawCardsPhaseTests
         Assert.Same(firstRed, Assert.Single(Assert.Single(chrisLog.Selections).CardOptions));
         Assert.Same(secondRed, Assert.Single(Assert.Single(alexLog.Selections).CardOptions));
 
+        // Submitted cards are removed from the players' hands.
+        Assert.Empty(chris.Hand);
+        Assert.Empty(alex.Hand);
+
         foreach (var log in playerLogs)
         {
             var selection = Assert.Single(log.Selections);
@@ -68,27 +73,40 @@ public class DrawCardsPhaseTests
 
         // Capture the order before the winner phase clears the submissions.
         var shuffled = state.Submissions.ToArray();
+
         Assert.Equal(2, shuffled.Length);
-        Assert.Contains(shuffled, submission => submission.Card == firstRed);
-        Assert.Contains(shuffled, submission => submission.Card == secondRed);
+
+        var chrisSubmission = Assert.Single(shuffled, submission => submission.Player == chris);
+        var alexSubmission = Assert.Single(shuffled, submission => submission.Player == alex);
+
+        Assert.Same(firstRed, Assert.Single(chrisSubmission.Cards));
+        Assert.Same(secondRed, Assert.Single(alexSubmission.Cards));
 
         await phases.OfType<SelectWinnerPhase>().Single().ExecuteAsync(state);
 
         var judgeSelection = Assert.Single(judgeLog.Selections);
-        var cards = shuffled.Select(submission => submission.Card).ToArray();
+
+        var cards = shuffled
+            .Select(submission => submission.Cards.Single())
+            .ToArray();
+
         Assert.Equal(cards, judgeSelection.CardOptions);
         Assert.Same(green, Assert.Single(judgeSelection.ContextCards));
         Assert.Single(judgeLog.Statuses);
 
         // The judge always chooses index zero, regardless of the shuffle.
         var winner = shuffled[0];
+        var winningCard = Assert.Single(winner.Cards);
+
         Assert.Same(green, Assert.Single(winner.Player.AwardedCards));
         Assert.Empty(shuffled[1].Player.AwardedCards);
 
         Assert.Equal(2, judgeLog.Notifications.Count);
+
         var announcement = judgeLog.Notifications[1];
+
         Assert.Contains(winner.Player.Name, announcement.Message);
-        Assert.Same(winner.Card, Assert.Single(announcement.ContextCards));
+        Assert.Same(winningCard, Assert.Single(announcement.ContextCards));
 
         foreach (var log in playerLogs)
         {
@@ -97,11 +115,13 @@ public class DrawCardsPhaseTests
             Assert.Contains("Waiting for the judge", log.Statuses[1]);
 
             Assert.Equal(2, log.Notifications.Count);
+
             var submissions = log.Notifications[0];
+
             Assert.Equal(cards, submissions.ContextCards);
             Assert.DoesNotContain("Waiting", submissions.Message);
             Assert.Equal(announcement.Message, log.Notifications[1].Message);
-            Assert.Same(winner.Card, Assert.Single(log.Notifications[1].ContextCards));
+            Assert.Same(winningCard, Assert.Single(log.Notifications[1].ContextCards));
         }
     }
 
@@ -109,6 +129,7 @@ public class DrawCardsPhaseTests
     public async Task DrawWithoutCallback_DoesNotRequireAJudge()
     {
         var green = new Card("Dangerous", CardType.Green);
+
         var decks = new Dictionary<CardType, Deck>
         {
             [CardType.Green] = new Deck([green])
@@ -137,6 +158,7 @@ public class DrawCardsPhaseTests
             });
 
             Assert.Equal(1, request.SelectionCount);
+
             return Task.FromResult<IReadOnlyList<int>>([0]);
         }
 
