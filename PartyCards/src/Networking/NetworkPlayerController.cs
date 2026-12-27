@@ -63,6 +63,11 @@ public sealed class NetworkPlayerController(NetworkConnection connection) : IPla
         return connection.SendAsync(NetworkMessage.Create(MessageType.Status, message));
     }
 
+    public Task ShowGameInfoAsync(GameInfo info)
+    {
+        return connection.SendAsync(NetworkMessage.Create(MessageType.GameInfo, info));
+    }
+
     public Task ShowGameResultAsync(GameResult result)
     {
         return connection.SendAsync(NetworkMessage.Create(MessageType.GameResult, result));

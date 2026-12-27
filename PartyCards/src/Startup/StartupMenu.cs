@@ -1,4 +1,6 @@
+using System.Text;
 using PartyCards.GamePresentation;
+using PartyCards.Models;
 
 namespace PartyCards.Startup;
 
@@ -8,15 +10,6 @@ public enum StartupMode
     Join = 2,
     Simulate = 3,
     Exit = 4
-}
-
-public enum GameVariant
-{
-    ApplesToApples = 1,
-    TwoForOneApples = 2,
-    ApplesEyeView = 3,
-    BadHarvest = 4,
-    CardsAgainstHumanity = 5
 }
 
 public static class StartupMenu
@@ -37,20 +30,22 @@ public static class StartupMenu
 
     public static GameVariant ChooseVariant()
     {
-        Console.WriteLine("""
+        var variants = GameVariant.All;
+        var menu = new StringBuilder();
 
-            ========== Game variant ==========
-            1. Apples to Apples
-            2. Two-for-One Apples (match both green cards with one red card)
-            3. Apple's Eye View (the judge adopts a different perspective each round)
-            4. Bad Harvest (discard and replace three cards after each full judge rotation)
-            5. Cards Against Humanity
-            """);
+        menu.AppendLine();
+        menu.AppendLine("========== Game variant ==========");
 
-        return (GameVariant)ReadNumber(
-            "Choose a variant", 1, Enum.GetValues<GameVariant>().Length,
-            defaultValue: (int)GameVariant.ApplesToApples);
+        for (int i = 0; i < variants.Count; i++)
+        {
+            var variant = variants[i];
+            menu.AppendLine($"{i + 1}. {variant.Name} ({variant.Description})");
+        }
 
+        Console.Write(menu.ToString());
+
+        int choice = ReadNumber("Choose a variant", 1, variants.Count, defaultValue: 1);
+        return variants[choice - 1];
     }
 
     public static string ReadHostAddress()

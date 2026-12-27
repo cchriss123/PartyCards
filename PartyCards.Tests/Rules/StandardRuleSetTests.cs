@@ -6,10 +6,10 @@ namespace PartyCards.Tests.Rules;
 public class StandardRuleSetTests
 {
     [Theory]
-    [InlineData(GameVariant.ApplesToApples, 1)]
-    [InlineData(GameVariant.TwoForOneApples, 2)]
+    [InlineData(GameVariantId.ApplesToApples, 1)]
+    [InlineData(GameVariantId.TwoForOneApples, 2)]
     public async Task RoundAwardsAllGreenCardsToOnePlayer(
-        GameVariant variant, int greenCardCount)
+        GameVariantId variant, int greenCardCount)
     {
         var ruleSet = RuleSetFactory.Create(variant);
         var players = GameLobby.CreateBots(4);

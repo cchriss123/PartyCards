@@ -170,6 +170,9 @@ public class CahRuleSetTests
         public Task<string> EnterTextAsync(TextRequest request) =>
             throw new InvalidOperationException("Unexpected text request.");
 
+        public Task ShowGameInfoAsync(GameInfo info)
+            => throw new InvalidOperationException("Unexpected game info.");
+
         public Task ShowGameResultAsync(GameResult result) =>
             throw new InvalidOperationException("Unexpected final result.");
     }

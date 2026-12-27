@@ -97,6 +97,10 @@ public sealed class GameClient(string host, int port, IGameUi ui)
                 break;
             }
 
+            case MessageType.GameInfo:
+                ui.ShowGameInfo(message.GetPayload<GameInfo>());
+                break;
+
             case MessageType.GameNotification:
                 ui.ShowNotification(message.GetPayload<GameNotification>());
                 break;

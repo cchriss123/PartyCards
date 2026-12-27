@@ -19,6 +19,9 @@ public sealed class BotPlayerController : IPlayerController
     public Task NotifyAsync(GameNotification notification)
         => Task.CompletedTask;
 
+    public Task ShowGameInfoAsync(GameInfo info)
+        => Task.CompletedTask;
+
     public Task ShowGameResultAsync(GameResult result)
         => Task.CompletedTask;
 

@@ -131,6 +131,18 @@ public sealed class ConsoleUi : IGameUi
         return builder.ToString();
     }
 
+    public void ShowGameInfo(GameInfo info)
+    {
+        var builder = new StringBuilder();
+
+        builder.AppendLine();
+        builder.AppendLine($"Game: {info.Variant.Name}");
+        builder.AppendLine($"{info.Variant.Description}.");
+        builder.AppendLine($"Players: {info.PlayerCount}");
+
+        Console.Write(builder.ToString());
+    }
+
     public void ShowGameResult(GameResult result)
     {
         Console.WriteLine($"""

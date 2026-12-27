@@ -50,7 +50,10 @@ public static class GameRunner
     {
         GameLobby.ValidateCounts(botCount, humanCount: 0);
         var bots = GameLobby.CreateBots(botCount);
-        var result = await RunGameAsync(bots, variant);
+        var info = new GameInfo(variant, bots.Count);
+
+        ui.ShowGameInfo(info);
+        var result = await RunGameAsync(bots, info);
 
         ui.ShowGameResult(result);
     }
@@ -59,20 +62,24 @@ public static class GameRunner
         GameServer server, int botCount, int humanCount, GameVariant variant)
     {
         var players = await GameLobby.CreatePlayersAsync(server, botCount, humanCount);
-        var result = await RunGameAsync(players, variant);
+        var info = new GameInfo(variant, players.Count);
+        var result = await RunGameAsync(players, info);
 
         await Task.WhenAll(players.Select(player =>
             player.Controller.ShowGameResultAsync(result)));
     }
 
     private static async Task<GameResult> RunGameAsync(
-        IReadOnlyList<Player> players, GameVariant variant)
+        IReadOnlyList<Player> players, GameInfo info)
     {
-        var ruleSet = RuleSetFactory.Create(variant);
+        var ruleSet = RuleSetFactory.Create(info.Variant.Id);
         var decks = DeckFactory.Create(ruleSet.RequiredCardTypes);
 
         var state = new GameState(players, decks);
         var engine = new GameEngine(ruleSet, state);
+
+        await Task.WhenAll(players.Select(player =>
+            player.Controller.ShowGameInfoAsync(info)));
 
         await engine.RunAsync();
 

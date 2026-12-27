@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using PartyCards.Models;
 using PartyCards.Networking;
 using PartyCards.Networking.Protocol;
 using PartyCards.GamePresentation;
@@ -10,7 +11,7 @@ namespace PartyCards.Tests.Networking;
 public class GameClientStatusTests
 {
     [Fact]
-    public async Task StatusIsReplacedAndClearedBeforeNotificationsWarningsAndResults()
+    public async Task StatusIsReplacedAndClearedBeforeOtherMessages()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -23,6 +24,10 @@ public class GameClientStatusTests
 
         using var socket = await listener.AcceptTcpClientAsync().WaitAsync(timeout);
         using var connection = new NetworkConnection(socket);
+
+        var info = new GameInfo(GameVariant.All[0], 4);
+        await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "Registering"));
+        await new NetworkPlayerController(connection).ShowGameInfoAsync(info);
 
         await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "First"));
         await connection.SendAsync(NetworkMessage.Create(MessageType.Status, "Second"));
@@ -37,13 +42,20 @@ public class GameClientStatusTests
 
         await clientTask.WaitAsync(timeout);
 
-        var expected = new[] { "First", "Second", "Cards played", "Third", "Warning", "Fourth", "Result" };
+        var expected = new[]
+        {
+            "Registering", info.Variant.Name, "First", "Second", "Cards played",
+            "Third", "Warning", "Fourth", "Result"
+        };
+
+        Assert.Equal(info, ui.Info);
         Assert.Equal(expected, ui.Events);
         Assert.Null(ui.Status);
     }
 
     private sealed class RecordingUi : IGameUi
     {
+        public GameInfo? Info { get; private set; }
         public string? Status { get; private set; }
         public List<string> Events { get; } = [];
 
@@ -64,6 +76,13 @@ public class GameClientStatusTests
         {
             Assert.Null(Status);
             Events.Add(message);
+        }
+
+        public void ShowGameInfo(GameInfo info)
+        {
+            Assert.Null(Status);
+            Info = info;
+            Events.Add(info.Variant.Name);
         }
 
         public void ShowGameResult(GameResult result)

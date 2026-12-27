@@ -12,5 +12,6 @@ public enum MessageType
     TextRequest,
     TextResponse,
     GameResult,
-    Status
+    Status,
+    GameInfo
 }

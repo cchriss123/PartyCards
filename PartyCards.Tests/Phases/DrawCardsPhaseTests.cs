@@ -171,6 +171,9 @@ public class DrawCardsPhaseTests
             return Task.CompletedTask;
         }
 
+        public Task ShowGameInfoAsync(GameInfo info)
+            => throw new InvalidOperationException("Unexpected game info.");
+
         public Task ShowGameResultAsync(GameResult result)
             => throw new InvalidOperationException("Unexpected final result.");
 
