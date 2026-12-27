@@ -6,7 +6,7 @@ namespace PartyCards.Rules.ApplesEyeView;
 
 public static class ApplesEyeViewRoundActions
 {
-    public static async Task<CardSubmission> SelectWinnerAsync(GameState state)
+    public static async Task<CardSubmission> GetWinningSubmissionAsync(GameState state)
     {
         var playerToLeftIndex = state.JudgeIndex == 0
             ? state.Players.Count - 1
@@ -29,6 +29,6 @@ public static class ApplesEyeViewRoundActions
 
         await Task.WhenAll(tasks);
 
-        return await StandardRoundActions.SelectWinnerAsync(state);
+        return await StandardRoundActions.GetWinningSubmissionAsync(state);
     }
 }

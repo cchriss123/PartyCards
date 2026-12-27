@@ -1,7 +1,7 @@
 using PartyCards.Models;
 using PartyCards.PlayerInteractions;
-
 namespace PartyCards.Rules.Standard;
+
 
 public static class StandardRoundActions
 {
@@ -30,24 +30,12 @@ public static class StandardRoundActions
 
         return new CardSubmission(player, [player.Hand[index]]);
     }
-
-    public static async Task<CardSubmission> SelectWinnerAsync(GameState state)
+    
+    public static Task<CardSubmission> GetWinningSubmissionAsync(GameState state)
     {
         var cards = state.Submissions
             .Select(submission => submission.Cards.Single())
             .ToArray();
-
-        var notification = new GameNotification("The following cards were played:", cards);
-
-        var tasks = state.Players
-            .Where(player => player != state.Judge)
-            .Select(async player =>
-            {
-                await player.Controller.NotifyAsync(notification);
-                await player.Controller.SetStatusAsync("Waiting for the judge to select a winner...");
-            });
-
-        await Task.WhenAll(tasks);
 
         var request = new SelectionRequest(
             state.ActiveCards.Count == 2
@@ -56,10 +44,30 @@ public static class StandardRoundActions
             cards,
             state.ActiveCards);
 
-        var indexes = await state.Judge.Controller.SelectIndexesAsync(request);
-        var index = indexes.Single();
+        return AskJudgeAsync(state, request);
+    }
+    
+    public static async Task<CardSubmission> AskJudgeAsync(
+        GameState state, SelectionRequest request)
+    {
+        var notification = new GameNotification(
+            "The following submissions were played:",
+            request.CardOptions);
 
-        return state.Submissions[index];
+        var tasks = state.Players
+            .Where(player => player != state.Judge)
+            .Select(async player =>
+            {
+                await player.Controller.NotifyAsync(notification);
+                await player.Controller.SetStatusAsync(
+                    "Waiting for the judge to select a winner...");
+            });
+
+        await Task.WhenAll(tasks);
+
+        var indexes = await state.Judge.Controller.SelectIndexesAsync(request);
+
+        return state.Submissions[indexes.Single()];
     }
 
     public static Task AnnounceWinnerAsync(GameState state, CardSubmission winner)

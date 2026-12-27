@@ -19,8 +19,8 @@ public sealed class StandardRuleSet(
             StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            selectWinnerAsync ?? StandardRoundActions.SelectWinnerAsync,
-            StandardRoundActions.AnnounceWinnerAsync),        
+            selectWinnerAsync ?? StandardRoundActions.GetWinningSubmissionAsync,
+            StandardRoundActions.AnnounceWinnerAsync),   
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];

@@ -14,31 +14,22 @@ public sealed class CahRuleSet(int handSize = 10) : IRuleSet
         new DrawCardsPhase(
             CardType.Black, 1,
             StandardRoundActions.NotifyJudgeAsync),
-
         new SubmitCardsPhase(
             (player, state) => player != state.Judge,
-            (_, _) => throw new NotImplementedException()),
-
+            CahRoundActions.SelectCardsAsync),
         new ShuffleSubmissionsPhase(),
-
         new SelectWinnerPhase(
-            _ => throw new NotImplementedException(),
-            (_, _) => throw new NotImplementedException()),
-
+            CahRoundActions.GetWinningSubmissionAsync,
+            CahRoundActions.AnnounceWinnerAsync),
         new RefillPhase(CardType.White, handSize),
-
         new RotateJudgePhase()
     ];
 
-    public Task SetupAsync(GameState state) => StandardGameSetup.SetupAsync(state, CardType.White, handSize);
+    public Task SetupAsync(GameState state) =>
+        StandardGameSetup.SetupAsync(state, CardType.White, handSize);
 
-    public int GetScore(Player player)
-    {
-        return player.AwardedCards.Count;
-    }
+    public int GetScore(Player player) => player.AwardedCards.Count;
 
-    public bool IsGameOver(GameState state)
-    {
-        return StandardWinCondition.IsGameOver(state, GetScore);
-    }
+    public bool IsGameOver(GameState state) =>
+        StandardWinCondition.IsGameOver(state, GetScore);
 }

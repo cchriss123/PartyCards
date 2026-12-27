@@ -22,8 +22,8 @@ public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) 
             StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            StandardRoundActions.SelectWinnerAsync,
-            StandardRoundActions.AnnounceWinnerAsync),        
+            StandardRoundActions.GetWinningSubmissionAsync,
+            StandardRoundActions.AnnounceWinnerAsync),
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];

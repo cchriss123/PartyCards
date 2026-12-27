@@ -13,7 +13,8 @@ public static class RuleSetFactory
         {
             GameVariant.ApplesToApples => new StandardRuleSet(),
             GameVariant.TwoForOneApples => new StandardRuleSet(greenCardCount: 2),
-            GameVariant.ApplesEyeView => new StandardRuleSet(selectWinnerAsync: ApplesEyeViewRoundActions.SelectWinnerAsync),
+            GameVariant.ApplesEyeView => new StandardRuleSet(
+                selectWinnerAsync: ApplesEyeViewRoundActions.GetWinningSubmissionAsync),            
             GameVariant.BadHarvest => new BadHarvestRuleSet(),
             
             _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, "Unknown game variant.")

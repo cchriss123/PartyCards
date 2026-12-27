@@ -1,6 +1,7 @@
 using PartyCards.Models;
 namespace PartyCards.Rules.Standard;
 
+
 public static class StandardWinCondition
 {
     public static bool IsGameOver(
