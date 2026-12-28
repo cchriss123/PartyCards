@@ -22,13 +22,27 @@ Players can enter their names while others connect. The lobby waits for all expe
 
 The host listens on TCP port 2048. Games with one human listen only on the local computer. With multiple humans, other devices that can reach the host on that port can join while seats are open.
 
+## Choosing a winner
+
+In Host or Simulate, choose a game variant, then select **1. Judge decides** or **2. Everyone votes**. Press Enter at both prompts for Apples to Apples with a judge. Guests receive the host's choice automatically.
+
+In a voting game, everyone submits an answer, including the rotating judge. Each player votes once for another player's answer. The answer with the most votes wins, even without an absolute majority. The judge breaks ties between the leaders. If the judge's answer is tied for first, the game chooses randomly among the tied answers.
+
 ## Variants
 
 - **Apples to Apples** uses one green prompt and one red answer per player.
 - **Two-for-One Apples** uses two green prompts and awards both to the winner.
-- **Apple's Eye View** lets the player to the judge's left choose a perspective for the judge.
+- **Apple's Eye View** lets the player to the judge's left choose a perspective for the judge. In a voting game everyone uses that perspective.
 - **Bad Harvest** lets everyone replace three cards after each full judge rotation.
-- **Cards Against Humanity** uses ten-card hands. Choose white cards in reading order. The judge sees each completed answer as one option.
+- **Cards Against Humanity** uses ten-card hands. Choose white cards in reading order. Each completed answer appears as one option. When the white deck runs out, the game reshuffles played white cards.
+
+## How voting works
+
+Each game has one ID. `StartupMenu` sets `UsePlayerVoting` on a copy of the selected variant. `GameRunner` passes the ID and the voting choice to `RuleSetFactory.Create`. The factory uses the judge rules by default and calls `CreateVotingRuleSet` when everyone votes.
+
+For example, `ApplesEyeViewRoundActions.GetWinnerByVoteAsync` asks for a perspective, then calls `StandardRoundActions.GetWinnerByVoteAsync`. Each variant pairs the displayed answers with their original submissions. `PlayerVoting` removes the voter's own entry and maps the chosen index back to the original submission. Identical answers can receive separate votes.
+
+The server requests all votes concurrently and counts them after everyone responds. The existing winner phase awards the prompt cards and announces the result.
 
 ## Card sources
 

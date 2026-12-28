@@ -47,6 +47,15 @@ public static class StandardRoundActions
         return AskJudgeAsync(state, request);
     }
     
+    public static Task<CardSubmission> GetWinnerByVoteAsync(GameState state)
+    {
+        var answers = state.Submissions.ToDictionary(
+            submission => submission,
+            submission => submission.Cards.Single());
+
+        return PlayerVoting.SelectWinnerAsync(state, answers);
+    }
+
     public static async Task<CardSubmission> AskJudgeAsync(
         GameState state, SelectionRequest request)
     {

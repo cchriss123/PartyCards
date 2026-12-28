@@ -5,22 +5,22 @@ namespace PartyCards.Rules.Standard;
 
 public sealed class StandardRuleSet(
     int greenCardCount = 1,
-    int handSize = 7, 
-    Func<GameState, Task<CardSubmission>>? selectWinnerAsync = null 
-    ) : IRuleSet
+    int handSize = 7,
+    Func<GameState, Task<CardSubmission>>? selectWinnerAsync = null,
+    bool judgeSubmits = false) : IRuleSet
 {
     public IReadOnlyList<IGamePhase> Phases { get; } =
     [
         new DrawCardsPhase(
-            CardType.Green, greenCardCount, 
-            StandardRoundActions.NotifyJudgeAsync),
+            CardType.Green, greenCardCount,
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
         new SubmitCardsPhase(
-            (player, state) => player != state.Judge, 
+            (player, state) => judgeSubmits || player != state.Judge,
             StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
             selectWinnerAsync ?? StandardRoundActions.GetWinningSubmissionAsync,
-            StandardRoundActions.AnnounceWinnerAsync),   
+            StandardRoundActions.AnnounceWinnerAsync),
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];
@@ -36,7 +36,7 @@ public sealed class StandardRuleSet(
     {
         return StandardWinCondition.IsGameOver(state, GetScore);
     }
-    
+
     public IReadOnlyList<CardType> RequiredCardTypes { get; } =
         [CardType.Red, CardType.Green];
 

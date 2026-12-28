@@ -18,6 +18,7 @@ public class GameVariantTests
             Assert.False(string.IsNullOrWhiteSpace(variant.Name));
             Assert.False(string.IsNullOrWhiteSpace(variant.Description));
             Assert.NotNull(RuleSetFactory.Create(variant.Id));
+            Assert.NotNull(RuleSetFactory.Create(variant.Id, usePlayerVoting: true));
         }
     }
 
@@ -27,7 +28,8 @@ public class GameVariantTests
         var originalInput = Console.In;
         var originalOutput = Console.Out;
         var variants = GameVariant.All;
-        using var input = new StringReader($"0\n{variants.Count + 1}\n{variants.Count}\n\n");
+        using var input = new StringReader($"0\n{variants.Count + 1}\n{variants.Count}\n3\n1\n");
+        using var defaults = new StringReader("\n\n");
         using var output = new StringWriter();
 
         try
@@ -37,13 +39,27 @@ public class GameVariantTests
 
             Assert.Equal(variants[^1], StartupMenu.ChooseVariant());
             var menu = output.ToString();
+            Assert.Contains("1. Judge decides", menu);
+            Assert.Contains("2. Everyone votes", menu);
+            Assert.Contains("Enter a number from 1 to 2.", menu);
+            Assert.DoesNotContain("(everyone votes)", menu);
+
             for (int i = 0; i < variants.Count; i++)
             {
                 var variant = variants[i];
                 Assert.Contains($"{i + 1}. {variant.Name} ({variant.Description})", menu);
+
+                using var voteInput = new StringReader($"{i + 1}\n2\n");
+                Console.SetIn(voteInput);
+                var voting = StartupMenu.ChooseVariant();
+                Assert.Equal(variant with { UsePlayerVoting = true }, voting);
+                Assert.False(variant.UsePlayerVoting);
             }
 
-            Assert.Equal(GameVariantId.ApplesToApples, StartupMenu.ChooseVariant().Id);
+            Console.SetIn(defaults);
+            var defaultGame = StartupMenu.ChooseVariant();
+            Assert.Equal(GameVariantId.ApplesToApples, defaultGame.Id);
+            Assert.False(defaultGame.UsePlayerVoting);
         }
         finally
         {

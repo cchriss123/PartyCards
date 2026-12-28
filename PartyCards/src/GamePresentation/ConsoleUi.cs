@@ -136,7 +136,11 @@ public sealed class ConsoleUi : IGameUi
         var builder = new StringBuilder();
 
         builder.AppendLine();
-        builder.AppendLine($"Game: {info.Variant.Name}");
+        builder.Append($"Game: {info.Variant.Name}");
+        if (info.Variant.UsePlayerVoting)
+            builder.Append(" (everyone votes)");
+
+        builder.AppendLine();
         builder.AppendLine($"{info.Variant.Description}.");
         builder.AppendLine($"Players: {info.PlayerCount}");
 

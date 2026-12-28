@@ -49,6 +49,15 @@ public static class CahRoundActions
         return StandardRoundActions.AskJudgeAsync(state, request);
     }
 
+    public static Task<CardSubmission> GetWinnerByVoteAsync(GameState state)
+    {
+        var prompt = state.ActiveCards.Single();
+        var answers = state.Submissions.ToDictionary(
+            submission => submission,
+            submission => FormatAnswer(prompt, submission.Cards));
+
+        return PlayerVoting.SelectWinnerAsync(state, answers);
+    }
 
     public static Task AnnounceWinnerAsync(GameState state, CardSubmission winner)
     {

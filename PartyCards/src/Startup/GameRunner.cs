@@ -72,7 +72,8 @@ public static class GameRunner
     private static async Task<GameResult> RunGameAsync(
         IReadOnlyList<Player> players, GameInfo info)
     {
-        var ruleSet = RuleSetFactory.Create(info.Variant.Id);
+        var ruleSet = RuleSetFactory.Create(
+            info.Variant.Id, info.Variant.UsePlayerVoting);
         var decks = DeckFactory.Create(ruleSet.RequiredCardTypes);
 
         var state = new GameState(players, decks);

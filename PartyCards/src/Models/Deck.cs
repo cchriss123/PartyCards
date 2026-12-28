@@ -5,7 +5,14 @@ public sealed class Deck(IEnumerable<Card> cards)
 {
     private readonly List<Card> _cards = [.. cards];
 
+    private readonly List<Card> _discards = [];
+
     public int Count => _cards.Count;
+
+    public void Discard(IEnumerable<Card> cards)
+    {
+        _discards.AddRange(cards);
+    }
 
     public void Shuffle()
     {
@@ -14,6 +21,13 @@ public sealed class Deck(IEnumerable<Card> cards)
 
     public Card Draw()
     {
+        if (_cards.Count == 0 && _discards.Count > 0)
+        {
+            _cards.AddRange(_discards);
+            _discards.Clear();
+            Shuffle();
+        }
+
         if (_cards.Count == 0)
             throw new InvalidOperationException("The deck is empty.");
 

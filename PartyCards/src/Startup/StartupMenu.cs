@@ -45,7 +45,18 @@ public static class StartupMenu
         Console.Write(menu.ToString());
 
         int choice = ReadNumber("Choose a variant", 1, variants.Count, defaultValue: 1);
-        return variants[choice - 1];
+        var selected = variants[choice - 1];
+
+        Console.WriteLine("""
+
+            ========== Winner selection ==========
+            1. Judge decides
+            2. Everyone votes
+            """);
+
+        int mode = ReadNumber("Choose how to pick the winner", 1, 2, defaultValue: 1);
+
+        return selected with { UsePlayerVoting = mode == 2 };
     }
 
     public static string ReadHostAddress()

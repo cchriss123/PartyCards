@@ -4,9 +4,12 @@ using PartyCards.Rules.Standard;
 
 namespace PartyCards.Rules.BadHarvest;
 
-public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) : IRuleSet
+public sealed class BadHarvestRuleSet(
+    int greenCardCount = 1,
+    int handSize = 7,
+    Func<GameState, Task<CardSubmission>>? selectWinnerAsync = null,
+    bool judgeSubmits = false) : IRuleSet
 {
-    
     public IReadOnlyList<IGamePhase> Phases { get; } =
     [
         new DiscardCardsPhase(
@@ -15,14 +18,14 @@ public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) 
         new RefillPhase(CardType.Red, handSize),
 
         new DrawCardsPhase(
-            CardType.Green, greenCardCount, 
-            StandardRoundActions.NotifyJudgeAsync),
+            CardType.Green, greenCardCount,
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
         new SubmitCardsPhase(
-            (player, state) => player != state.Judge, 
+            (player, state) => judgeSubmits || player != state.Judge,
             StandardRoundActions.SelectCardAsync),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            StandardRoundActions.GetWinningSubmissionAsync,
+            selectWinnerAsync ?? StandardRoundActions.GetWinningSubmissionAsync,
             StandardRoundActions.AnnounceWinnerAsync),
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
@@ -39,13 +42,13 @@ public sealed class BadHarvestRuleSet(int greenCardCount = 1, int handSize = 7) 
     {
         return StandardWinCondition.IsGameOver(state, GetScore);
     }
-    
+
     private static bool IsBadHarvestRound(GameState state)
     {
         return state.RoundNumber > 0
                && state.RoundNumber % state.Players.Count == 0;
     }
-    
+
     public IReadOnlyList<CardType> RequiredCardTypes { get; } =
         [CardType.Red, CardType.Green];
 

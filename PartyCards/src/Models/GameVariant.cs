@@ -9,7 +9,11 @@ public enum GameVariantId
     CardsAgainstHumanity = 5
 }
 
-public sealed record GameVariant(GameVariantId Id, string Name, string Description)
+public sealed record GameVariant(
+    GameVariantId Id,
+    string Name,
+    string Description,
+    bool UsePlayerVoting = false)
 {
     public static IReadOnlyList<GameVariant> All { get; } =
     [
@@ -20,7 +24,7 @@ public sealed record GameVariant(GameVariantId Id, string Name, string Descripti
             "Match one red card to both green cards"),
 
         new(GameVariantId.ApplesEyeView, "Apple's Eye View",
-            "The judge adopts a different perspective each round"),
+            "Choose from a different perspective each round"),
 
         new(GameVariantId.BadHarvest, "Bad Harvest",
             "Discard and replace three cards after each full judge rotation"),

@@ -4,7 +4,10 @@ using PartyCards.Rules.Standard;
 
 namespace PartyCards.Rules.CardsAgainstHumanity;
 
-public sealed class CahRuleSet(int handSize = 10) : IRuleSet
+public sealed class CahRuleSet(
+    int handSize = 10,
+    Func<GameState, Task<CardSubmission>>? selectWinnerAsync = null,
+    bool judgeSubmits = false) : IRuleSet
 {
     public IReadOnlyList<CardType> RequiredCardTypes { get; } =
         [CardType.Black, CardType.White];
@@ -13,13 +16,14 @@ public sealed class CahRuleSet(int handSize = 10) : IRuleSet
     [
         new DrawCardsPhase(
             CardType.Black, 1,
-            StandardRoundActions.NotifyJudgeAsync),
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
         new SubmitCardsPhase(
-            (player, state) => player != state.Judge,
+            (player, state) => judgeSubmits || player != state.Judge,
             CahRoundActions.SelectCardsAsync),
+        new DiscardSubmissionsPhase(CardType.White),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
-            CahRoundActions.GetWinningSubmissionAsync,
+            selectWinnerAsync ?? CahRoundActions.GetWinningSubmissionAsync,
             CahRoundActions.AnnounceWinnerAsync),
         new RefillPhase(CardType.White, handSize),
         new RotateJudgePhase()
