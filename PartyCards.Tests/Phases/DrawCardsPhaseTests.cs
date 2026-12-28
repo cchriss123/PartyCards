@@ -3,13 +3,17 @@ using PartyCards.Phases;
 using PartyCards.PlayerControllers;
 using PartyCards.PlayerInteractions;
 using PartyCards.Rules.Standard;
+using PartyCards.Startup;
 
 namespace PartyCards.Tests.Phases;
 
 public class DrawCardsPhaseTests
 {
-    [Fact]
-    public async Task Rule06And08_PlayersReceiveCorrectCardsAndNotifications()
+    [Theory]
+    [Trait("Suite", "StandardRules")]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Rules06And08And10_EveryoneSeesTheSameCardsAndTheJudgesChoiceWins(int choice)
     {
         var green = new Card("Dangerous", CardType.Green);
         var firstRed = new Card("Slasher films", CardType.Red);
@@ -17,7 +21,7 @@ public class DrawCardsPhaseTests
 
         var chrisLog = new ControllerLog();
         var alexLog = new ControllerLog();
-        var judgeLog = new ControllerLog();
+        var judgeLog = new ControllerLog { Choice = choice };
 
         var chris = new Player(0, "Chris", chrisLog);
         var alex = new Player(1, "Alex", alexLog);
@@ -94,12 +98,13 @@ public class DrawCardsPhaseTests
         Assert.Same(green, Assert.Single(judgeSelection.ContextCards));
         Assert.Single(judgeLog.Statuses);
 
-        // The judge always chooses index zero, regardless of the shuffle.
-        var winner = shuffled[0];
+        // Resolve the judge's index against the actual shuffled order.
+        var winner = shuffled[choice];
         var winningCard = Assert.Single(winner.Cards);
 
         Assert.Same(green, Assert.Single(winner.Player.AwardedCards));
-        Assert.Empty(shuffled[1].Player.AwardedCards);
+        Assert.All(state.Players.Where(player => player != winner.Player),
+            player => Assert.Empty(player.AwardedCards));
 
         Assert.Equal(2, judgeLog.Notifications.Count);
 
@@ -126,6 +131,74 @@ public class DrawCardsPhaseTests
     }
 
     [Fact]
+    [Trait("Suite", "StandardRules")]
+    public async Task Rules07And09_NobodySeesSubmissionsUntilTheLastPlayerHasChosen()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyList<int>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var slow = new ControllerLog { PendingChoice = pending.Task };
+        var fast = new ControllerLog { Choice = 1 };
+        var other = new ControllerLog { Choice = 1 };
+        var judge = new ControllerLog();
+        var players = new[]
+        {
+            new Player(0, "Chris", slow),
+            new Player(1, "Alex", fast),
+            new Player(2, "Sam", other),
+            new Player(3, "Kim", judge)
+        };
+
+        var green = new Card("Funny", CardType.Green);
+        var decks = new Dictionary<CardType, Deck>
+        {
+            [CardType.Green] = new Deck([green]),
+            [CardType.Red] = new Deck(Enumerable.Range(1, 31)
+                .Select(i => new Card($"Red {i}", CardType.Red)))
+        };
+
+        var state = new GameState(players, decks);
+        var rules = RuleSetFactory.Create(GameVariantId.ApplesToApples);
+        await rules.SetupAsync(state);
+        state.JudgeIndex = 3;
+        var chosen = players.Take(3).Select(player => player.Hand[1]).ToArray();
+
+        // The first player is still thinking. Both later players can already answer.
+        var round = PlayRoundAsync(state, rules.Phases);
+
+        Assert.False(round.IsCompleted);
+        var submitters = new[] { slow, fast, other };
+        for (int i = 0; i < submitters.Length; i++)
+        {
+            var request = Assert.Single(submitters[i].Selections);
+            Assert.Equal(players[i].Hand, request.CardOptions);
+            Assert.Same(green, Assert.Single(request.ContextCards));
+            Assert.Empty(submitters[i].Notifications);
+        }
+
+        Assert.Empty(judge.Selections);
+        Assert.Same(green, Assert.Single(Assert.Single(judge.Notifications).ContextCards));
+        Assert.All(players, player => Assert.Empty(player.AwardedCards));
+
+        pending.SetResult([1]);
+        await round.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var options = Assert.Single(judge.Selections).CardOptions;
+        Assert.Equal(3, options.Count);
+        Assert.All(chosen, card => Assert.Contains(card, options));
+        foreach (var log in submitters)
+        {
+            Assert.Single(log.Selections);
+            Assert.Equal(options, log.Notifications[0].ContextCards);
+        }
+    }
+
+    private static async Task PlayRoundAsync(GameState state, IReadOnlyList<IGamePhase> phases)
+    {
+        foreach (var phase in phases)
+            await phase.ExecuteAsync(state);
+    }
+
+    [Fact]
     public async Task DrawWithoutCallback_DoesNotRequireAJudge()
     {
         var green = new Card("Dangerous", CardType.Green);
@@ -144,6 +217,8 @@ public class DrawCardsPhaseTests
 
     private sealed class ControllerLog : IPlayerController
     {
+        public int Choice { get; init; }
+        public Task<IReadOnlyList<int>>? PendingChoice { get; init; }
         public List<SelectionRequest> Selections { get; } = [];
         public List<GameNotification> Notifications { get; } = [];
         public List<string> Statuses { get; } = [];
@@ -159,7 +234,7 @@ public class DrawCardsPhaseTests
 
             Assert.Equal(1, request.SelectionCount);
 
-            return Task.FromResult<IReadOnlyList<int>>([0]);
+            return PendingChoice ?? Task.FromResult<IReadOnlyList<int>>([Choice]);
         }
 
         public Task<string> EnterTextAsync(TextRequest request)
