@@ -29,9 +29,9 @@ public sealed class NetworkConnection : IDisposable
         await _writer.WriteLineAsync(json);
     }
 
-    public async Task<T> ReceiveAsync<T>(CancellationToken cancellationToken = default)
+    public async Task<T> ReceiveAsync<T>()
     {
-        var json = await _reader.ReadLineAsync(cancellationToken);
+        var json = await _reader.ReadLineAsync();
 
         if (json is null)
         {

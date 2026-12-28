@@ -11,73 +11,36 @@ public static class GameLobby
     public const int MaxPlayers = 10;
 
     public static async Task<IReadOnlyList<Player>> CreatePlayersAsync(
-        GameServer server, int botCount, int humanCount,
-        TimeSpan? registrationTimeout = null, CancellationToken cancellationToken = default)
+        GameServer server, int botCount, int humanCount)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(humanCount, 1);
         ValidateCounts(botCount, humanCount);
-        using var deadline = new CancellationTokenSource(
-            registrationTimeout ?? TimeSpan.FromMinutes(2));
-        using var lobby = CancellationTokenSource.CreateLinkedTokenSource(
-            deadline.Token, cancellationToken);
 
-        var players = new Player[humanCount];
-        var registrations = new List<Task>();
-        int remaining = humanCount;
+        var registrations = new List<Task<Player>>();
 
-        try
+        for (int id = 0; id < humanCount; id++)
         {
-            for (int id = 0; id < humanCount; id++)
-            {
-                var connection = await server.AcceptConnectionAsync(lobby.Token);
-                registrations.Add(RegisterAsync(id, connection));
-            }
-        }
-        catch (OperationCanceledException) when (lobby.IsCancellationRequested)
-        {
-            // Report the original registration error or timeout below.
-        }
-        finally
-        {
-            server.StopAcceptingConnections();
-            if (registrations.Count < humanCount)
-                lobby.Cancel();
+            var connection = await server.AcceptConnectionAsync();
 
-            // Finish all reads before the game starts or the server is disposed.
-            await Task.WhenAll(registrations);
+            // Let this player enter a name while we accept the next connection.
+            registrations.Add(CreateNetworkPlayerAsync(id, connection));
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        if (deadline.IsCancellationRequested)
-            throw new TimeoutException("Timed out waiting for players to join and enter their names.");
+        server.StopAcceptingConnections();
 
+        var players = await Task.WhenAll(registrations);
         return [.. players, .. CreateBots(botCount, humanCount)];
+    }
 
-        async Task RegisterAsync(int id, NetworkConnection connection)
-        {
-            try
-            {
-                var controller = new NetworkPlayerController(connection);
-                var name = await controller.EnterTextAsync(
-                    new TextRequest("Enter your name:", []), lobby.Token);
+    private static async Task<Player> CreateNetworkPlayerAsync(
+        int id, NetworkConnection connection)
+    {
+        var controller = new NetworkPlayerController(connection);
+        var name = await controller.EnterTextAsync(new TextRequest("Enter your name:", []));
 
-                players[id] = new Player(id, name, controller);
-                await controller.SetStatusAsync("Waiting for other players to register...");
+        await controller.SetStatusAsync("Waiting for other players to register...");
 
-                // Watch registered players until the last player is ready.
-                if (Interlocked.Decrement(ref remaining) > 0)
-                    await connection.WaitForDisconnectAsync(lobby.Token);
-            }
-            catch (OperationCanceledException) when (lobby.IsCancellationRequested)
-            {
-                // A different registration finished the lobby.
-            }
-            finally
-            {
-                // The last ready player or the first failure releases all other waits.
-                lobby.Cancel();
-            }
-        }
+        return new Player(id, name, controller);
     }
 
     public static IReadOnlyList<Player> CreateBots(int botCount, int firstId = 0)

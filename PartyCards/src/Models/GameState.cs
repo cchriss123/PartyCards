@@ -9,6 +9,6 @@ public sealed class GameState(IReadOnlyList<Player> players, IReadOnlyDictionary
 
     public int RoundNumber { get; set; }
     public int JudgeIndex { get; set; }
-
+    
     public Player Judge => Players[JudgeIndex];
 }

@@ -18,7 +18,7 @@ dotnet run --project PartyCards --no-build
 - **Join** connects to an existing host. Press Enter for localhost or enter the host's address. To try two human players on one computer, start a host with two humans and two bots, then run the same command in another terminal and choose Join.
 - **Simulate** plays a complete game using bots and prints the final scores.
 
-The lobby gives everyone two minutes in total to connect and enter names. A timeout or disconnect during registration cancels the lobby. Start a new game from the menu. The timer ends before play begins.
+Players can enter their names while others connect. The lobby waits for all expected players with no registration timeout. If someone leaves during registration, the host may need to press Ctrl+C and restart the game.
 
 The host listens on TCP port 2048. Games with one human listen only on the local computer. With multiple humans, other devices that can reach the host on that port can join while seats are open.
 
