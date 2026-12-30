@@ -23,8 +23,8 @@ public class StandardRuleSetTests
 
         var decks = new Dictionary<CardType, Deck>
         {
-            [CardType.Green] = new Deck(greenCards),
-            [CardType.Red] = new Deck(redCards)
+            [CardType.Green] = new(greenCards),
+            [CardType.Red] = new(redCards)
         };
 
         var state = new GameState(players, decks);

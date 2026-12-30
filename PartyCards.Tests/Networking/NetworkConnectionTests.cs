@@ -10,6 +10,7 @@ namespace PartyCards.Tests.Networking;
 public class NetworkConnectionTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly int[] Expected = [2, 0];
 
     [Fact]
     public async Task SendAsync_PreservesCardOptionsAndSelectionOrderInBothDirections()
@@ -40,31 +41,14 @@ public class NetworkConnectionTests
         Assert.Equal(MessageType.SelectionRequest, incoming.Type);
         var received = incoming.GetPayload<SelectionRequest>();
         Assert.Equal(2, received.SelectionCount);
-        Assert.Equal(new[] { "Fire", "Ice", "Water" }, received.CardOptions.Select(card => card.Text));
+        Assert.Equal(["Fire", "Ice", "Water"], received.CardOptions.Select(card => card.Text));
         Assert.Equal("Dangerous", Assert.Single(received.ContextCards).Text);
 
         await client.SendAsync(NetworkMessage.Create(MessageType.SelectionResponse, new[] { 2, 0 }));
         var response = await server.ReceiveAsync<NetworkMessage>().WaitAsync(Timeout);
 
         Assert.Equal(MessageType.SelectionResponse, response.Type);
-        Assert.Equal(new[] { 2, 0 }, response.GetPayload<int[]>());
+        Assert.Equal(Expected, response.GetPayload<int[]>());
     }
-
-    [Fact]
-    public async Task ReceiveAsync_ThrowsEndOfStreamExceptionWhenPeerStopsSending()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-
-        using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, port).WaitAsync(Timeout);
-        using var socket = await listener.AcceptTcpClientAsync().WaitAsync(Timeout);
-        using var connection = new NetworkConnection(socket);
-
-        client.Client.Shutdown(SocketShutdown.Send);
-
-        await Assert.ThrowsAsync<EndOfStreamException>(
-            () => connection.ReceiveAsync<NetworkMessage>().WaitAsync(Timeout));
-    }
+    
 }

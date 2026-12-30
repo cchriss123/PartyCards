@@ -80,8 +80,8 @@ public class StandardSetupTests
     {
         var decks = new Dictionary<CardType, Deck>
         {
-            [CardType.Green] = new Deck(green),
-            [CardType.Red] = new Deck(red)
+            [CardType.Green] = new(green),
+            [CardType.Red] = new(red)
         };
 
         return new GameState(GameLobby.CreateBots(4), decks);
@@ -89,6 +89,6 @@ public class StandardSetupTests
 
     private static Card[] CreateCards(CardType type, int count)
     {
-        return Enumerable.Range(1, count).Select(i => new Card($"{type.Name} {i}", type)).ToArray();
+        return [.. Enumerable.Range(1, count).Select(i => new Card($"{type.Name} {i}", type))];
     }
 }

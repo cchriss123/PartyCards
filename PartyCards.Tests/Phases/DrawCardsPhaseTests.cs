@@ -32,7 +32,7 @@ public class DrawCardsPhaseTests
 
         var decks = new Dictionary<CardType, Deck>
         {
-            [CardType.Green] = new Deck([green])
+            [CardType.Green] = new([green])
         };
 
         var state = new GameState([chris, alex, judge], decks) { JudgeIndex = 2 };
@@ -151,8 +151,8 @@ public class DrawCardsPhaseTests
         var green = new Card("Funny", CardType.Green);
         var decks = new Dictionary<CardType, Deck>
         {
-            [CardType.Green] = new Deck([green]),
-            [CardType.Red] = new Deck(Enumerable.Range(1, 31)
+            [CardType.Green] = new([green]),
+            [CardType.Red] = new(Enumerable.Range(1, 31)
                 .Select(i => new Card($"Red {i}", CardType.Red)))
         };
 
