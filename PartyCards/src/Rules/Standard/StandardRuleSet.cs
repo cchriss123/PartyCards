@@ -12,15 +12,19 @@ public sealed class StandardRuleSet(
     public IReadOnlyList<IGamePhase> Phases { get; } =
     [
         new DrawCardsPhase(
-            CardType.Green, greenCardCount,
-            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
+            CardType.Green, 
+            greenCardCount,
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeOfRoleAndCardsAsync
+            ),
         new SubmitCardsPhase(
-            (player, state) => judgeSubmits || player != state.Judge,
-            StandardRoundActions.SelectCardAsync),
+            judgeSubmits ? (_, _) => true : (player, state) => player != state.Judge,
+            StandardRoundActions.SelectCardAsync
+            ),
         new ShuffleSubmissionsPhase(),
         new SelectWinnerPhase(
             selectWinnerAsync ?? StandardRoundActions.GetWinningSubmissionAsync,
-            StandardRoundActions.AnnounceWinnerAsync),
+            StandardRoundActions.AnnounceWinnerAsync
+            ),
         new RefillPhase(CardType.Red, handSize),
         new RotateJudgePhase()
     ];

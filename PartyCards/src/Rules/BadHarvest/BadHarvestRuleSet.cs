@@ -19,7 +19,7 @@ public sealed class BadHarvestRuleSet(
 
         new DrawCardsPhase(
             CardType.Green, greenCardCount,
-            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeOfRoleAndCardsAsync),
         new SubmitCardsPhase(
             (player, state) => judgeSubmits || player != state.Judge,
             StandardRoundActions.SelectCardAsync),

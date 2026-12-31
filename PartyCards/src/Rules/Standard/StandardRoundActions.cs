@@ -5,7 +5,7 @@ namespace PartyCards.Rules.Standard;
 
 public static class StandardRoundActions
 {
-    public static async Task NotifyJudgeAsync(GameState state)
+    public static async Task NotifyJudgeOfRoleAndCardsAsync(GameState state)
     {
         var controller = state.Judge.Controller;
         var reveal = new GameNotification("You are the judge.", [.. state.ActiveCards]);

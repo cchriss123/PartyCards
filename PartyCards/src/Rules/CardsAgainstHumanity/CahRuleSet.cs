@@ -16,7 +16,7 @@ public sealed class CahRuleSet(
     [
         new DrawCardsPhase(
             CardType.Black, 1,
-            judgeSubmits ? null : StandardRoundActions.NotifyJudgeAsync),
+            judgeSubmits ? null : StandardRoundActions.NotifyJudgeOfRoleAndCardsAsync),
         new SubmitCardsPhase(
             (player, state) => judgeSubmits || player != state.Judge,
             CahRoundActions.SelectCardsAsync),
